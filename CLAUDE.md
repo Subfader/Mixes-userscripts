@@ -30,6 +30,9 @@ Userscripts that help contributors of the mixesdb.com (MixesDB) Wiki.
   purpose, so they keep working without the local folders.
 - The Page Creator and the TrackId.net merge mode still need the MixesDB Userscripts Helper on
   mixesdb.com. It was not ported; it is installed from the old repo.
+- `Paste_player_URLs/` did not come from the old repo: it was moved on 2026-11-28 from the
+  private repo `Subfader/Private-userscripts`. It loads nothing from `/shared/`. See its own
+  CLAUDE.md.
 
 ## Structure
 - `<script-name-with-underscores>/` - one .user.js file per userscript, named `script.user.js`
