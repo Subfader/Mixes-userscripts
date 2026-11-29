@@ -15,7 +15,13 @@ Userscripts that help contributors of the mixesdb.com (MixesDB) Wiki.
 - Ported on 2026-11-18 from `mixesdb/userscripts` (GitHub; local checkout was
   `~/Documents/GitHub/userscripts`). Only hearthis.at, SoundCloud and TrackId.net came over,
   plus everything they load. The other scripts (Mixcloud, YouTube, RA, 1001 Tracklists, the
-  Tracklist box scripts, MixesDB Userscripts Helper, Tracklist Cue Switcher, ...) stay there.
+  Tracklist box scripts, MixesDB Userscripts Helper, ...) stay there.
+- `Tracklist_Cue_Switcher/` was ported on 2026-11-29 the same way (folder had only held
+  `script.funcs.js` for TrackId.net until then). Users with "Tracklist Cue Switcher (by MixesDB)"
+  installed must uninstall it, or both run on mix pages: the second wrap is skipped (it checks
+  for an existing `a.mdbCueToggle`), but both delegated click handlers fire on every click, each
+  with its own jQuery copy and therefore its own `cueDisplayMode` counter. They only stay in step
+  because both start at 0 – any change to the cycle in one copy makes the cues flicker or jump.
 - On the port every `@name` lost its ` (by MixesDB)` suffix, `@author` became `Subfader`, and every URL that loads code or CSS
   was moved from `raw.githubusercontent.com/mixesdb/userscripts/` to
   `raw.githubusercontent.com/Subfader/Mixes-userscripts/`. That base is hard-coded in three
@@ -36,8 +42,17 @@ Userscripts that help contributors of the mixesdb.com (MixesDB) Wiki.
 
 ## Structure
 - `<script-name-with-underscores>/` - one .user.js file per userscript, named `script.user.js`
-- `Tracklist_Cue_Switcher/` holds only `script.funcs.js`, which TrackId.net `@require`s. The Cue
-  Switcher userscript itself lives in the old repo; keep the two copies in mind when one changes.
+- `Tracklist_Cue_Switcher/script.funcs.js` (the cue conversion, `toggleCue_MM_HMM()` & co.) is
+  `@require`d by BOTH the Tracklist Cue Switcher and TrackId.net, under the same `?v_N` URL. A
+  change there bumps that `?v_N` and the `@version` of both scripts. The file defines functions
+  only, no top-level code, so loading it twice on mixesdb.com (both scripts run there) is
+  harmless. The two scripts keep separate localStorage keys for the preferred format
+  (`mdb_tracklistCueSwitcherPreferredFormat` / `mdb_trackid_preferredCueFormat`) on purpose:
+  mix pages and the TrackId.net box remember their own.
+  The MM:SS -> H:MM:SS second version (`cueMMSS_to_HMMSS()`) lives in the Cue Switcher's own
+  `script.user.js`, not in `script.funcs.js`: TrackId.net never sees MM:SS cues, and keeping it
+  out of the shared file saved a TrackId.net bump. `toggleCue_MM_HMM()` still turns MM:SS into
+  rounded minutes – the Cue Switcher just no longer asks it to.
 - No shared build system; each script must work standalone when copy-pasted into a userscript manager
 - Each script can has own script.css files in the same folder
 - Each script can `@require` shared code from `/shared/`, e.g. `/shared/global.js`.

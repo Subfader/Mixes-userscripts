@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         TrackId.net
 // @author       Subfader
-// @version      2026.11.19.1
+// @version      2026.11.29.2
 // @description  Change the look and behaviour of certain DJ culture related websites to help contributing to MixesDB, e.g. add copy-paste ready tracklists in wiki syntax.
 // @homepageURL  https://www.mixesdb.com/w/Help:MixesDB_userscripts
 // @supportURL   https://discord.com/channels/1258107262833262603/1261652394799005858
@@ -39,7 +39,7 @@
  * after the frame opt-out below, so foreign frames stay untouched
  *
  * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
-var cacheVersion = 227,
+var cacheVersion = 229,
     scriptName = "TrackId.net";
 window.scriptName = scriptName; // toolkit.js reads this global directly
 window.cacheVersion = cacheVersion; // same reason: the @require'd shared files cache-bust their own CSS with it
@@ -2874,6 +2874,13 @@ function on_submitrequest() {
 
 /*
  * Changelog
+ *
+ * 2026.11.29.2
+ * The 10px top padding of 2026.11.29.1 is now !important: MixesDB's own CSS overruled it.
+ *
+ * 2026.11.29.1
+ * "Submit to TrackId.net" / "Exists on TrackId.net" under the players on mix pages got 5px
+ * more room above them (script.css): the line sat right on the player's bottom edge.
  *
  * 2026.11.19.1
  * Tracklist: cues are back. TID merged its "Start" and "End" grid columns into one "time" column
