@@ -2876,7 +2876,7 @@ function on_submitrequest() {
  * Changelog
  *
  * 2026.11.29.2
- * The 10px top padding of 2026.11.29.1 is now !important: MixesDB's own CSS overruled it.
+ * The 10px top padding of 2026.11.29.1 is now !important, as a guard against other CSS on .tidLink.
  *
  * 2026.11.29.1
  * "Submit to TrackId.net" / "Exists on TrackId.net" under the players on mix pages got 5px

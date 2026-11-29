@@ -276,7 +276,7 @@ body.mixesdb-com .playerWrapper .tidLink {
 }
 
 body.mixesdb-com.ns-0 .playerWrapper .tidLink {
-    padding-top: 10px !important; /* 5px sat right on the player's bottom edge; !important because MixesDB's own CSS for .tidLink wins otherwise */
+    padding-top: 10px !important; /* 5px sat right on the player's bottom edge; !important as a guard against other CSS on .tidLink */
     height: 10px;
     margin-top: -10px;
     margin-bottom: -5px;
