@@ -1,8 +1,8 @@
 // ==UserScript==
-// @name         Apple Music
+// @name         Apple Music (by Subfader)
 // @namespace    https://github.com/Subfader/Mixes-userscripts
 // @author       Subfader
-// @version      2026.11.29.1
+// @version      2026.11.30.1
 // @description  Change the look and behaviour of certain DJ culture related websites to help contributing to MixesDB, e.g. add copy-paste ready tracklists in wiki syntax.
 // @homepageURL  https://www.mixesdb.com/w/Help:MixesDB_userscripts
 // @supportURL   https://discord.com/channels/1258107262833262603/1261652394799005858
@@ -216,6 +216,9 @@ waitForKeyElements("#mdb-toggle-tl-controlVersion", function(jNode) {
 /* * * * * * * * * * * * * * * * * * * * * * * * * * * * *
  *
  * ## Changelog
+ *
+ * 2026.11.30.1
+ * - @name gets the suffix " (by Subfader)".
  *
  * 2026.11.29.1  Moved here from the private repo Subfader/Private-userscripts (was
  *               "Apple Music (private)" 2025.01.19.1, loading its shared files from

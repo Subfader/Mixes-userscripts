@@ -1,7 +1,7 @@
 // ==UserScript==
-// @name         hearthis.at
+// @name         hearthis.at (by Subfader)
 // @author       Subfader
-// @version      2026.11.18.5
+// @version      2026.11.30.1
 // @description  Change the look and behaviour of certain DJ culture related websites to help contributing to MixesDB, e.g. add copy-paste ready tracklists in wiki syntax.
 // @homepageURL  https://www.mixesdb.com/w/Help:MixesDB_userscripts
 // @supportURL   https://discord.com/channels/1258107262833262603/1261652394799005858
@@ -247,6 +247,7 @@ onUrlChange( runHearthisPage, { runNow: true } );
 })();
 
 /* ## Changelog
+ * 2026.11.30.1  @name gets the suffix " (by Subfader)".
  * 2026.11.18.5  Toolkit after an in-site click (profile -> track): hearthis.at leaves its <meta> tags on the
  *               previous page, so the ID came out "undefined" and "https://hearthis.at/undefined/" went to the
  *               MixesDB search, whose insource: fallback listed 5 unrelated pages. og:url and og:title were

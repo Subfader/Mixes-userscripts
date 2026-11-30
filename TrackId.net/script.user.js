@@ -1,7 +1,7 @@
 // ==UserScript==
-// @name         TrackId.net
+// @name         TrackId.net (by Subfader)
 // @author       Subfader
-// @version      2026.11.29.2
+// @version      2026.11.30.1
 // @description  Change the look and behaviour of certain DJ culture related websites to help contributing to MixesDB, e.g. add copy-paste ready tracklists in wiki syntax.
 // @homepageURL  https://www.mixesdb.com/w/Help:MixesDB_userscripts
 // @supportURL   https://discord.com/channels/1258107262833262603/1261652394799005858
@@ -2874,6 +2874,9 @@ function on_submitrequest() {
 
 /*
  * Changelog
+ *
+ * 2026.11.30.1
+ * @name gets the suffix " (by Subfader)".
  *
  * 2026.11.29.2
  * The 10px top padding of 2026.11.29.1 is now !important, as a guard against other CSS on .tidLink.

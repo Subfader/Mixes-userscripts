@@ -11,11 +11,11 @@ Each folder holds one userscript and a README describing its features.
 
 | Script | Update | Runs on | What it does |
 | --- | --- | --- | --- |
-| [SoundCloud](SoundCloud/) | [2026.11.18.2](https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/SoundCloud/script.user.js) | soundcloud.com | Page Creator, tracklist from the description, toolkit, artwork, list filters |
-| [TrackId.net](TrackId.net/) | [2026.11.29.2](https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/TrackId.net/script.user.js) | trackid.net, mixesdb.com | Tracklist in wiki syntax, Page Creator, player embed, integration marker, TID links under MixesDB players |
-| [hearthis.at](hearthis.at/) | [2026.11.18.5](https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/hearthis.at/script.user.js) | hearthis.at | Page Creator, tracklist from the description, toolkit for both player URL variants |
-| [Paste player URLs](Paste_player_URLs/) | [2026.11.28.2](https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/Paste_player_URLs/script.user.js) | mixesdb.com | Edit toolbar button that puts player URLs from the clipboard into `{{Player}}` and saves |
-| [Tracklist Cue Switcher](Tracklist_Cue_Switcher/) | [2026.11.29.2](https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/Tracklist_Cue_Switcher/script.user.js) | mixesdb.com | Click a cue to switch the tracklist between minutes and clock times |
+| [SoundCloud](SoundCloud/) | [2026.11.30.1](https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/SoundCloud/script.user.js) | soundcloud.com | Page Creator, tracklist from the description, toolkit, artwork, list filters |
+| [TrackId.net](TrackId.net/) | [2026.11.30.1](https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/TrackId.net/script.user.js) | trackid.net, mixesdb.com | Tracklist in wiki syntax, Page Creator, player embed, integration marker, TID links under MixesDB players |
+| [hearthis.at](hearthis.at/) | [2026.11.30.1](https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/hearthis.at/script.user.js) | hearthis.at | Page Creator, tracklist from the description, toolkit for both player URL variants |
+| [Paste player URLs](Paste_player_URLs/) | [2026.11.30.1](https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/Paste_player_URLs/script.user.js) | mixesdb.com | Edit toolbar button that puts player URLs from the clipboard into `{{Player}}` and saves |
+| [Tracklist Cue Switcher](Tracklist_Cue_Switcher/) | [2026.11.30.1](https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/Tracklist_Cue_Switcher/script.user.js) | mixesdb.com | Click a cue to switch the tracklist between minutes and clock times |
 
 The Update link opens the raw script, which your userscript manager offers to install or update.
 The number is the script's current `@version`.

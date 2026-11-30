@@ -1,8 +1,8 @@
 // ==UserScript==
-// @name         Paste player URLs
+// @name         Paste player URLs (by Subfader)
 // @namespace    https://github.com/Subfader/Mixes-userscripts
 // @author       Subfader
-// @version      2026.11.28.2
+// @version      2026.11.30.1
 // @description  MixesDB edit page: adds a "Paste player URL" button to the edit toolbar. It reads player URLs from the clipboard, puts them into the {{Player}} template (creates the template if the page has none) and saves the page. Search pages: the edit icon of a result opens in the same tab.
 // @homepageURL  https://www.mixesdb.com/w/Help:MixesDB_userscripts
 // @supportURL   https://discord.com/channels/1258107262833262603/1261652394799005858
@@ -567,6 +567,7 @@
 
 /*
  * ## Changelog
+ * 2026.11.30.1  @name gets the suffix " (by Subfader)".
  * 2026.11.28.2  Moved here from the private repo Subfader/Private-userscripts (new
  *               @namespace, so Tampermonkey installs it as a new script; uninstall the
  *               old copy). @match narrowed to /w/*, update URLs added.

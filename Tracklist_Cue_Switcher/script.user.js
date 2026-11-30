@@ -1,7 +1,7 @@
 // ==UserScript==
-// @name         Tracklist Cue Switcher
+// @name         Tracklist Cue Switcher (by Subfader)
 // @author       Subfader
-// @version      2026.11.29.2
+// @version      2026.11.30.1
 // @description  Switch the cues of MixesDB tracklists between minutes and clock times by clicking a cue.
 // @homepageURL  https://www.mixesdb.com/w/Help:MixesDB_userscripts
 // @supportURL   https://discord.com/channels/1258107262833262603/1293952534268084234
@@ -685,6 +685,9 @@ d.ready(function(){ // needed for mw.config
 /* * * * * * * * * * * * * * * * * * * * * * * * * * * * *
  *
  * ## Changelog
+ *
+ * 2026.11.30.1
+ * - @name gets the suffix " (by Subfader)".
  *
  * 2026.11.29.2
  * - MM:SS and MMM:SS cues ([61:21], [123:45]) get H:MM:SS as their second version

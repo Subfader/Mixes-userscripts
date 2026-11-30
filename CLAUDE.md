@@ -86,7 +86,7 @@ Userscripts that help contributors of the mixesdb.com (MixesDB) Wiki.
   another script's, not in a shared feature's. The name here means the title with blanks instead
   of underscores: `SoundCloud`, `TrackId.net`, `hearthis.at` here, and the old repo's names
   (`Mixcloud`, `1001 Tracklists`, `MixesDB Userscripts Helper`, `Tracklist Cue Switcher`, ...)
-  without their ` (by MixesDB)` suffix.
+  without their ` (by Subfader)` / ` (by MixesDB)` suffix.
   https://www.mixesdb.com/w/Help:MixesDB_userscripts already carries one headline per userscript;
   a second headline of the same name collides with that anchor and breaks every link pointing at
   it. Name the FEATURE instead: `### Toolkit on podcast episodes`, never `### RA`.
@@ -110,7 +110,8 @@ Userscripts that help contributors of the mixesdb.com (MixesDB) Wiki.
 
 ## Userscript Header Conventions
 Every script must start with a complete `==UserScript==` metadata block:
-- `@name` - short, descriptive, in English
+- `@name` - short, descriptive, in English, ending in ` (by Subfader)` (added to every script on
+  2026-11-30, so the installed copies are told apart from the old "(by MixesDB)" ones)
 - `@namespace` - use `https://github.com/<user>/<repo>`
 - `@version` - YYYY.MM.DD.N, bump on every functional change. `N` starts at `1` on each new calendar date (not a running total across dates) and increments for further changes that same date - so the first change on a new day is `.1`, not a continuation of the previous day's last `N`. At the end of a task, always tell me which version you bumped to.
 - `@description` - one line, English
@@ -186,7 +187,7 @@ fine and every page after it is stale or empty:
 
 ## Common Tasks
 - Adding a new script: create `<Script_Name>/script.user.js`, follow header template above, write its `README.md` (see Feature Docs) and add a row to the root README.md table
-- Porting another script from the old repo: copy its folder plus every `/shared/` file it `@require`s or `loadRawCss()`es that is not here yet, rewrite `mixesdb/userscripts` to `Subfader/Mixes-userscripts` in its header, drop ` (by MixesDB)` from `@name`, and turn the old-repo README links that now point at it back into relative links
+- Porting another script from the old repo: copy its folder plus every `/shared/` file it `@require`s or `loadRawCss()`es that is not here yet, rewrite `mixesdb/userscripts` to `Subfader/Mixes-userscripts` in its header, replace ` (by MixesDB)` in `@name` with ` (by Subfader)`, and turn the old-repo README links that now point at it back into relative links
 - Updating a script: bump `@version`, note change in a `## Changelog` comment block at bottom of file if non-trivial
 - Adding new features to a userscript or shared script: Log debugging diagnostics for crucial steps from the beginning not just when bugs occur
 - Renaming/moving a script: update `@namespace`/`@updateURL`/`@downloadURL` if present, since users' managers track updates by these
