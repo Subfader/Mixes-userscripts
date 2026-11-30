@@ -39,6 +39,9 @@ Userscripts that help contributors of the mixesdb.com (MixesDB) Wiki.
 - `Paste_player_URLs/` did not come from the old repo: it was moved on 2026-11-28 from the
   private repo `Subfader/Private-userscripts`. It loads nothing from `/shared/`. See its own
   CLAUDE.md.
+- `hearthis.at_Upload_Helper/` did not come from the old repo either: it was moved on 2026-11-30
+  from `Subfader/Private-userscripts` (folder `hearthis_Upload`). It loads nothing from
+  `/shared/` and is independent of the `hearthis.at/` script. See its own CLAUDE.md.
 
 ## Structure
 - `<script-name-with-underscores>/` - one .user.js file per userscript, named `script.user.js`
