@@ -18,6 +18,9 @@
   register before the site module does -> the button landed in front of the site's buttons. Fix:
   register only after `mw.loader.using('ext.mixesdb.wiki-editor-custom-toolbar')` (5 s fallback),
   and add to the last `.section-main .group`.
+- `BUTTON_ID` (`pastePlayerUrl`) is clicked from outside: the MixesDB script (`MixesDB/script.user.js`)
+  finds `span[rel="pastePlayerUrl"] a.oo-ui-buttonElement-button` after an exact search match from
+  the hearthis.at Upload Helper. Renaming the id breaks that silently.
 
 ## Wikitext rules
 - Per-line params (`|URL|t2=Version 2`) stay with their URL and are NOT renumbered when URLs are
@@ -33,13 +36,21 @@
   below the Apple Podcasts lines at the top (`insertEntries`). In `mode=multi` only the chosen
   version itself is skipped when it is Apple Podcasts, since the next Apple line may belong to
   another version.
+- Unnamed title (2026.12.05.1, user request, rev 1239550): Template:Player reads positional 2 as
+  the title of a SINGLE player (`{{{2|{{{t|{{{t1|}}}}}}}}}`), but in every multi-player form as
+  URL 2. `takeBareTitle()` (end of `parsePlayer`) takes it off as `entry.bareTitle` when the
+  template has exactly one URL plus one non-URL positional (or `2=<non-URL>` when numbered);
+  `buildPlayer()` writes `t<position>=` right behind the URL once there are several players
+  (Apple first -> `t1=`, two new URLs on top -> `t3=`). Named `tN=` stay untouched (per-line
+  rule above). "URL" = `looksLikeUrl()`: protocol, `//` or bare `host.tld/`; "Part 1/2" is a title.
 
 ## Testing
 - The wikitext logic is pure and exported via `module.exports` when `module` exists. With deno:
   set `globalThis.module = { exports: {} }`, then `(0, eval)(fileText)` and call `addUrls()`.
 - Regression set: revisions 1154255, 1154328, 1154231, 1154273, 1154260 (hearthis URL added to
-  an existing page) and 1231840 (hearthis below Apple Podcasts, numbered lines). Old text + the
-  added URL must reproduce the new text byte for byte (all OK on 2026.11.28.2).
+  an existing page), 1231840 (hearthis below Apple Podcasts, numbered lines) and 1239550 (unnamed
+  title `|same` -> `|t2=same`). Old text + the added URL must reproduce the new text byte for byte
+  (all OK on 2026.12.05.1; 1239550 fails on 2026.11.30.1).
 - Old/new wikitext of a revision: `https://www.mixesdb.com/w/index.php?action=raw&oldid=ID`;
   parent id via `/w/api.php?action=query&revids=ID&prop=revisions&rvprop=ids&format=json`. The
   `/db/` path answers with a Cloudflare 301 page, not the text.

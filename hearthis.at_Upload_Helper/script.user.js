@@ -2,7 +2,7 @@
 // @name         hearthis.at Upload Helper (by Subfader)
 // @namespace    https://github.com/Subfader/Mixes-userscripts
 // @author       Subfader
-// @version      2026.12.05.1
+// @version      2026.12.05.2
 // @description  hearthis.at: no auto-play of the next track, ⌘+Click opens links in a new tab again, header "Upload" link in the same tab, upload form defaults (Privat off, original MP3 playback), open the new track's player page after saving, the MixesDB status of the track (used / "Add player URL to MixesDB", which opens MixesDB in a popup window with Previous/Next to the neighbouring tracks not on MixesDB) below the title on player pages and in the action bar of track lists, an option to hide the tracks already on MixesDB, and no "Mehr Hörer erreichen" button.
 // @homepageURL  https://www.mixesdb.com/w/Help:MixesDB_userscripts
 // @supportURL   https://discord.com/channels/1258107262833262603/1261652394799005858
@@ -294,16 +294,18 @@
             if ( !validTrack( info ) ) return part;
             const name = document.createElement( 'span' );
             name.className = 'ht-helper-nav-name';
-            // The title links the hearthis.at player page. _top = same
-            // window (repo rule for links we add), so a plain click turns the
-            // popup into the player page; Back returns to MixesDB and the bar
-            // asks the opener for its state again. ⌘/Ctrl/middle click goes
-            // through openInBackgroundTab() above like every other link.
-            // playerUrl was checked by validTrack() to be on hearthis.at.
+            // The title links the hearthis.at player page. _blank (user
+            // request 2026-12-05, overrides the repo's _top default): the
+            // popup keeps its MixesDB page. A popup window has no tabs, so a
+            // plain click opens a foreground tab in the main window, which
+            // comes to the front over the popup - wanted here, the user
+            // clicked to see the player. ⌘/Ctrl/middle click still go through
+            // openInBackgroundTab() above (background tab, popup stays in
+            // front). playerUrl was checked by validTrack() to be on hearthis.at.
             const title = document.createElement( 'a' );
             title.className = 'ht-helper-nav-title';
             title.href = info.playerUrl;
-            title.target = '_top';
+            title.target = '_blank';
             title.textContent = info.title;
             title.title = info.playerUrl;
             name.append( title );
@@ -516,18 +518,30 @@
 
     // MediaWiki search with go=Go: opens the page directly if a page with
     // exactly this title exists, otherwise shows the search results.
-    const mixesdbUrl = ( title ) => 'https://www.mixesdb.com/w/index.php?' + new URLSearchParams( {
+    //
+    // The hash "#mdb-paste-player=<player URL>" is the hand-over to the
+    // MixesDB script (MixesDB/script.user.js): the browser keeps a URL's hash
+    // across the 302 redirect to the matching page, so the page knows it was
+    // reached by this search and which player URL was copied for it. The
+    // MixesDB script then opens the editor and clicks "Paste player URL" -
+    // but only if the clipboard really holds this URL. Without the MixesDB
+    // script the hash does nothing (no element has that id).
+    // playerUrl is built the same way as in copyPlayerUrl(), so the
+    // clipboard and the hash hold the same string.
+    const PASTE_PLAYER_HASH = 'mdb-paste-player=';
+    const mixesdbUrl = ( title, playerUrl ) => 'https://www.mixesdb.com/w/index.php?' + new URLSearchParams( {
         title: 'Special:Search',
         search: title,
         go: 'Go',
-    } );
+    } ) + ( playerUrl ? '#' + PASTE_PLAYER_HASH + encodeURIComponent( playerUrl ) : '' );
+    const playerUrlOf = ( detail ) => new URL( detail, location.origin ).href;
 
     // Copy the clean player page URL (origin + data-detail, without query
     // strings or hashes) so it can be pasted on MixesDB. Must be called from
     // a click handler: the click is a user gesture, so the clipboard API is
     // allowed.
     const copyPlayerUrl = ( detail ) => {
-        const url = detail ? new URL( detail, location.origin ).href : location.href;
+        const url = detail ? playerUrlOf( detail ) : location.href;
         navigator.clipboard.writeText( url ).catch( () => {} );
     };
 
@@ -678,8 +692,8 @@
     const popupTrackInfo = ( track ) => ( {
         id: track.id,
         title: track.title,
-        playerUrl: new URL( track.detail, location.origin ).href,
-        searchUrl: mixesdbUrl( track.title ),
+        playerUrl: playerUrlOf( track.detail ),
+        searchUrl: mixesdbUrl( track.title, playerUrlOf( track.detail ) ),
         // Seconds or null (see trackOf), shown behind the title.
         duration: track.duration,
     } );
@@ -1230,7 +1244,7 @@
             icon = 'fa-circle-plus';
             label = MIXESDB_ADD_LABEL;
             tip = 'Searches the title on MixesDB and copies the player URL';
-            el.href = mixesdbUrl( track.title );
+            el.href = mixesdbUrl( track.title, playerUrlOf( track.detail ) );
         } else if ( state === 'failed' ) {
             icon = 'fa-triangle-exclamation';
             label = 'MixesDB check failed';

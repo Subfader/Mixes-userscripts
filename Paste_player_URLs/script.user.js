@@ -2,7 +2,7 @@
 // @name         Paste player URLs (by Subfader)
 // @namespace    https://github.com/Subfader/Mixes-userscripts
 // @author       Subfader
-// @version      2026.11.30.1
+// @version      2026.12.05.1
 // @description  MixesDB edit page: adds a "Paste player URL" button to the edit toolbar. It reads player URLs from the clipboard, puts them into the {{Player}} template (creates the template if the page has none) and saves the page. Search pages: the edit icon of a result opens in the same tab.
 // @homepageURL  https://www.mixesdb.com/w/Help:MixesDB_userscripts
 // @supportURL   https://discord.com/channels/1258107262833262603/1261652394799005858
@@ -216,7 +216,48 @@
                 entries.push( { url: part, params: [] } );
             }
         }
+        takeBareTitle( entries );
         return { globals, entries, numbered };
+    };
+
+    // A player URL as opposed to a title like "same" or "Part 1": with
+    // protocol, protocol-relative, or a bare "host.tld/…".
+    const looksLikeUrl = ( s ) => /^(https?:)?\/\//i.test( s ) || /^(www\.)?[a-z0-9-]+(\.[a-z0-9-]+)+\//i.test( s );
+
+    // Single player whose title was written WITHOUT a name:
+    //   {{Player|https://…|same}}   (or numbered: {{Player|1=https://…|2=same}})
+    // Template:Player reads positional 2 as the title of its only player
+    // ({{{2|{{{t|{{{t1|}}}}}}}}} in the single-player branch). Once a second
+    // URL is added, MediaWiki hands positional 2 to the players as the SECOND
+    // URL, and the title would become a broken player line ("|same").
+    // So the title is taken off as entry.bareTitle here, and buildPlayer()
+    // writes it back named after its player's new position ("|t2=same" when
+    // one URL went on top, user request 2026-12-05, see rev 1239550 of
+    // "2004-07-16 - Ben Liebrand - In The Mix").
+    // Only for exactly one URL plus one non-URL positional: with several URLs,
+    // positional params are URL slots and stay as they are.
+    const takeBareTitle = ( entries ) => {
+        if ( !entries.length || !looksLikeUrl( entries[ 0 ].url ) ) {
+            return;
+        }
+        if ( entries.length === 2 && !looksLikeUrl( entries[ 1 ].url ) ) {
+            const title = entries.pop();
+            entries[ 0 ].bareTitle = title.url;
+            // Named params written after the title still belong to the player.
+            entries[ 0 ].params.push( ...title.params );
+            return;
+        }
+        if ( entries.length === 1 ) {
+            const params = entries[ 0 ].params;
+            const i = params.findIndex( ( p ) => {
+                const named = namedParam( p );
+                return named && named.name === '2' && !looksLikeUrl( named.value.trim() );
+            } );
+            if ( i !== -1 ) {
+                entries[ 0 ].bareTitle = namedParam( params[ i ] ).value.trim();
+                params.splice( i, 1 );
+            }
+        }
     };
 
     // Apple Podcasts stays the first player: a pasted hearthis (or any other)
@@ -287,9 +328,19 @@
             out += '|' + player.globals.join( '|' );
         }
         out += '\n';
+        const several = player.entries.length > 1;
         player.entries.forEach( ( e, i ) => {
             const url = numbered ? `${ i + 1 }=${ e.url }` : e.url;
-            out += ' |' + [ url ].concat( e.params ).join( '|' ) + '\n';
+            // Unnamed title of a single player (see takeBareTitle): named after
+            // the player's position once there are several, right behind the
+            // URL. Alone it stays as it was.
+            let params = e.params;
+            if ( e.bareTitle !== undefined ) {
+                const title = several ? `t${ i + 1 }=${ e.bareTitle }`
+                    : numbered ? `2=${ e.bareTitle }` : e.bareTitle;
+                params = [ title ].concat( params );
+            }
+            out += ' |' + [ url ].concat( params ).join( '|' ) + '\n';
         } );
         return out + '}}';
     };
@@ -567,6 +618,9 @@
 
 /*
  * ## Changelog
+ * 2026.12.05.1  A single player's title written without a name ("|URL|same", or
+ *               "|1=URL|2=same") gets the name of its new position ("|t2=same") when
+ *               URLs are added. Before, "same" became a broken player line of its own.
  * 2026.11.30.1  @name gets the suffix " (by Subfader)".
  * 2026.11.28.2  Moved here from the private repo Subfader/Private-userscripts (new
  *               @namespace, so Tampermonkey installs it as a new script; uninstall the

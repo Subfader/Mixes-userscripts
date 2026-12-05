@@ -42,7 +42,10 @@ The header's "Upload" link opens in the same tab instead of a new one.
 Below the title, the same MixesDB status pill as in the track lists: green **"Player is used on
 MixesDB"** or orange **"Add player URL to MixesDB"**. The "Add" link copies the player page URL
 to the clipboard and uses MixesDB's "Go" search, so an existing page with exactly that title opens
-directly; otherwise the search results show.
+directly; otherwise the search results show. With the [MixesDB](../MixesDB/) and
+[Paste player URLs](../Paste_player_URLs/) scripts installed, an exact match goes on by itself:
+the editor opens and the copied player URL is pasted and saved (see
+[Paste player URL on an exact search match](../MixesDB/#paste-player-url-on-an-exact-search-match)).
 
 ### MixesDB status in track lists
 
@@ -81,8 +84,8 @@ or on edit pages) jump to the nearest track on the hearthis.at page (before/afte
 one, in page order) that is **not on MixesDB** yet. The click copies that track's player URL and
 searches its title, like "Add" did. Tracks further down that were not checked yet are checked on
 the way; a button is faded while it searches and greyed out when there is no such track. The
-middle shows the current track's title, linked to its hearthis.at player page, with its length
-behind it as `(H:MM:SS)`, and **Copy player URL** (copies it again).
+middle shows the current track's title, which opens its hearthis.at player page in a new tab,
+with its length behind it as `(H:MM:SS)`, and **Copy player URL** (copies it again).
 
 ### Hide players used on MixesDB
 

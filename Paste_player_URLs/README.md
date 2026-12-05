@@ -37,6 +37,13 @@ A template written with numbered lines (`|1=URL`, `|2=URL`) keeps them, renumber
 order. A URL with `=` in it (Apple Podcasts `…?i=1000471065615`) always gets numbered lines:
 without the number, MediaWiki would not read the line as a URL.
 
+### Unnamed player title
+
+A single player can carry its title without a name: `{{Player|URL|same}}`. As soon as a second
+URL is added, MediaWiki would read that title as the second player's URL. So the title gets the
+name of its player's new position, right behind its URL: with the new URL on top,
+`|URL|same` becomes `|URL|t2=same`. Titles that already have a name are left as they are.
+
 ### Saving right away
 
 The page is saved right after the URL went in. The script clicks the real save button, so the
