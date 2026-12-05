@@ -81,7 +81,8 @@ or on edit pages) jump to the nearest track on the hearthis.at page (before/afte
 one, in page order) that is **not on MixesDB** yet. The click copies that track's player URL and
 searches its title, like "Add" did. Tracks further down that were not checked yet are checked on
 the way; a button is faded while it searches and greyed out when there is no such track. The
-middle shows the current track with **Copy player URL** (copies it again).
+middle shows the current track's title, linked to its hearthis.at player page, with its length
+behind it as `(H:MM:SS)`, and **Copy player URL** (copies it again).
 
 ### Hide players used on MixesDB
 

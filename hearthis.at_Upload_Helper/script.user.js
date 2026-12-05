@@ -2,7 +2,7 @@
 // @name         hearthis.at Upload Helper (by Subfader)
 // @namespace    https://github.com/Subfader/Mixes-userscripts
 // @author       Subfader
-// @version      2026.11.30.3
+// @version      2026.12.05.1
 // @description  hearthis.at: no auto-play of the next track, ⌘+Click opens links in a new tab again, header "Upload" link in the same tab, upload form defaults (Privat off, original MP3 playback), open the new track's player page after saving, the MixesDB status of the track (used / "Add player URL to MixesDB", which opens MixesDB in a popup window with Previous/Next to the neighbouring tracks not on MixesDB) below the title on player pages and in the action bar of track lists, an option to hide the tracks already on MixesDB, and no "Mehr Hörer erreichen" button.
 // @homepageURL  https://www.mixesdb.com/w/Help:MixesDB_userscripts
 // @supportURL   https://discord.com/channels/1258107262833262603/1261652394799005858
@@ -205,8 +205,21 @@
             #${ NAV_ID } .ht-helper-nav-current {
                 flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 10px;
             }
-            #${ NAV_ID } .ht-helper-nav-title {
+            /* Title link + duration as one unit: a smaller gap than the
+               10px between the parts of the bar, and only the title
+               shrinks (ellipsis), the duration stays readable. */
+            #${ NAV_ID } .ht-helper-nav-name {
+                min-width: 0; display: flex; align-items: baseline; gap: 6px;
+            }
+            /* The ID selector beats the skin's a / a:visited colours, which
+               are made for a white page, not for the dark bar. */
+            #${ NAV_ID } a.ht-helper-nav-title {
                 min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+                color: inherit; text-decoration: none;
+            }
+            #${ NAV_ID } a.ht-helper-nav-title:hover { text-decoration: underline; }
+            #${ NAV_ID } .ht-helper-nav-duration {
+                flex: none; opacity: 0.7; font-variant-numeric: tabular-nums;
             }
             #${ NAV_ID } .ht-helper-nav-current button {
                 background: transparent; border: 1px solid rgba( 255, 255, 255, 0.4 ); padding: 1px 10px; font-size: 12px;
@@ -218,7 +231,10 @@
             pageWindow.opener.postMessage( { [ POPUP_MESSAGE ]: true, ...data }, HEARTHIS_ORIGIN );
         };
 
-        // A track as the opener sends it: { id, title, playerUrl, searchUrl }.
+        // A track as the opener sends it: { id, title, playerUrl, searchUrl,
+        // duration }. duration (seconds or null) is optional and checked
+        // where it is shown (formatDuration), so a track without it still
+        // works.
         const validTrack = ( info ) => !!info && typeof info === 'object'
             && typeof info.id === 'string' && /^\d+$/.test( info.id )
             && typeof info.title === 'string'
@@ -263,14 +279,41 @@
             return button;
         };
 
+        // Seconds as "H:MM:SS", always with the hour (55 min = "0:55:00").
+        // Empty for anything but a positive whole number: the opener sends
+        // null when the track item had no usable length.
+        const formatDuration = ( seconds ) => {
+            if ( !Number.isInteger( seconds ) || seconds <= 0 ) return '';
+            const pad = ( n ) => String( n ).padStart( 2, '0' );
+            return Math.floor( seconds / 3600 ) + ':' + pad( Math.floor( seconds / 60 ) % 60 ) + ':' + pad( seconds % 60 );
+        };
+
         const currentPart = ( info ) => {
             const part = document.createElement( 'span' );
             part.className = 'ht-helper-nav-current';
             if ( !validTrack( info ) ) return part;
-            const title = document.createElement( 'span' );
+            const name = document.createElement( 'span' );
+            name.className = 'ht-helper-nav-name';
+            // The title links the hearthis.at player page. _top = same
+            // window (repo rule for links we add), so a plain click turns the
+            // popup into the player page; Back returns to MixesDB and the bar
+            // asks the opener for its state again. ⌘/Ctrl/middle click goes
+            // through openInBackgroundTab() above like every other link.
+            // playerUrl was checked by validTrack() to be on hearthis.at.
+            const title = document.createElement( 'a' );
             title.className = 'ht-helper-nav-title';
+            title.href = info.playerUrl;
+            title.target = '_top';
             title.textContent = info.title;
             title.title = info.playerUrl;
+            name.append( title );
+            const durationText = formatDuration( info.duration );
+            if ( durationText ) {
+                const duration = document.createElement( 'span' );
+                duration.className = 'ht-helper-nav-duration';
+                duration.textContent = '(' + durationText + ')';
+                name.append( duration );
+            }
             // The clipboard may have been used for something else meanwhile.
             const copy = document.createElement( 'button' );
             copy.type = 'button';
@@ -284,7 +327,7 @@
                     }, 1500 );
                 } );
             } );
-            part.append( title, copy );
+            part.append( name, copy );
             return part;
         };
 
@@ -637,6 +680,8 @@
         title: track.title,
         playerUrl: new URL( track.detail, location.origin ).href,
         searchUrl: mixesdbUrl( track.title ),
+        // Seconds or null (see trackOf), shown behind the title.
+        duration: track.duration,
     } );
 
     // Dropped by the browser while the popup is between two pages (or on
@@ -1028,10 +1073,18 @@
         if ( !/^\d+$/.test( id ) ) return null;
         if ( !/^\/[^\/?#\s]+\/[^\/?#\s]+\/$/.test( detail ) ) return null;
         if ( /\/(undefined|null|NaN)\//.test( detail ) ) return null;
+        // Length in whole seconds, the same number in data-duration and
+        // data-length on list items and on the player page's own item
+        // (checked 2026-12-05: 3300 for a track listed as "55:00"). Only
+        // shown in the popup's bar, never part of a URL; null when missing
+        // or not a plain positive number.
+        const durationRaw = item.getAttribute( 'data-duration' ) || item.getAttribute( 'data-length' ) || '';
+        const duration = /^\d+$/.test( durationRaw ) && +durationRaw > 0 ? +durationRaw : null;
         return {
             id,
             detail,
             title: ( item.getAttribute( 'data-playlist-title' ) || '' ).trim(),
+            duration,
         };
     };
 
