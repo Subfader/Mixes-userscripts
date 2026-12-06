@@ -2,8 +2,8 @@
 // @name         hearthis.at Upload Helper (by Subfader)
 // @namespace    https://github.com/Subfader/Mixes-userscripts
 // @author       Subfader
-// @version      2026.12.06.2
-// @description  hearthis.at: no auto-play of the next track, ⌘+Click opens links in a new tab again, header "Upload" link in the same tab, upload form defaults (Privat off, original MP3 playback), the MixesDB status of the track (used / "Add player URL to MixesDB", which opens MixesDB in a popup window with Previous/Next to the neighbouring tracks not on MixesDB and the option "Edit directly if only 1 search result") below the title on player pages and in the action bar of track lists, an option to hide the tracks already on MixesDB, and no "Mehr Hörer erreichen" button.
+// @version      2026.12.06.3
+// @description  hearthis.at: no auto-play of the next track, ⌘+Click opens links in a new tab again, header "Upload" link in the same tab, upload form defaults (Privat off, original MP3 playback), the MixesDB status of the track (used / "Add player URL to MixesDB", which opens MixesDB in a popup window with Previous/Next to the neighbouring tracks not on MixesDB and the options "Auto go to next" and "Edit directly if only 1 search result") below the title on player pages and in the action bar of track lists, an option to hide the tracks already on MixesDB, and no "Mehr Hörer erreichen" button.
 // @homepageURL  https://www.mixesdb.com/w/Help:MixesDB_userscripts
 // @supportURL   https://discord.com/channels/1258107262833262603/1261652394799005858
 // @updateURL    https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/hearthis.at_Upload_Helper/script.user.js
@@ -228,52 +228,96 @@
             #${ NAV_ID } .ht-helper-nav-current button {
                 background: transparent; border: 1px solid rgba( 255, 255, 255, 0.4 ); padding: 1px 10px; font-size: 12px;
             }
-            /* "Edit directly if only 1 search result": right of Next, never
-               shrinks, so the title in the middle takes the ellipsis. */
-            #${ NAV_ID } label.ht-helper-nav-option {
-                flex: none; display: flex; align-items: center; gap: 5px;
-                font-size: 12px; opacity: 0.85; cursor: pointer; white-space: nowrap;
+            /* The options, right of Next: one column, one checkbox per
+               line ("Auto go to next" on top). Never shrinks, so the title
+               in the middle takes the ellipsis. Two lines of 12px at
+               line-height 1.2 plus the gap stay within the 36px bar. */
+            #${ NAV_ID } .ht-helper-nav-options {
+                flex: none; display: flex; flex-direction: column; justify-content: center; gap: 1px;
             }
-            #${ NAV_ID } label.ht-helper-nav-option input { margin: 0; cursor: pointer; }
+            #${ NAV_ID } label.ht-helper-nav-option {
+                display: flex; align-items: center; gap: 5px;
+                font-size: 12px; line-height: 1.2; opacity: 0.85; cursor: pointer; white-space: nowrap;
+            }
+            #${ NAV_ID } label.ht-helper-nav-option input {
+                margin: 0; width: 12px; height: 12px; cursor: pointer;
+            }
         `;
 
-        // The option "Edit directly if only 1 search result" (user request
-        // 2026-12-06). Only the checkbox lives here. The MixesDB script
-        // (MixesDB/script.user.js) reads the same key when one of our
-        // searches (the "#mdb-paste-player=" hash) ends on the search
-        // results instead of an exact title match: with the option on and
-        // exactly one mix page in the results, it opens that page with the
-        // hash, and its usual exact-match run (Edit -> Paste player URL ->
-        // save -> Next) takes over.
-        // localStorage of www.mixesdb.com (the popup's origin, the MixesDB
-        // script runs there too), '1' = on, anything else = off. Rename on
-        // both sides or not at all.
+        // The options in the bar (user requests 2026-12-06). Only the
+        // checkboxes live here; the MixesDB script (MixesDB/script.user.js)
+        // does what they say and reads the same keys of localStorage on
+        // www.mixesdb.com (the popup's origin, the MixesDB script runs there
+        // too). Values: '1' = on, '0' = off, nothing stored = the option's
+        // default. Each label carries data-option, by which the MixesDB
+        // script finds its box to act on a tick at once. Rename keys,
+        // data-option values or the label class on both sides or not at all.
+        //
+        // "Auto go to next" (AUTO_NEXT_KEY, default ON = the behaviour before
+        // the option existed): after the automatic paste is saved, the
+        // MixesDB script clicks "Next ›" 1 s later. Off: it stops there.
+        // MixesDB reads it as "anything but '0' is on".
+        //
+        // "Edit directly if only 1 search result" (SINGLE_RESULT_KEY,
+        // default off): when one of our searches (the "#mdb-paste-player="
+        // hash) ends on the search results instead of an exact title match
+        // and they list exactly one mix page, the MixesDB script opens that
+        // page with the hash, and its usual exact-match run (Edit -> Paste
+        // player URL -> save -> Next) takes over. MixesDB reads it as "only
+        // '1' is on".
+        const AUTO_NEXT_KEY = 'htHelperAutoNext';
         const SINGLE_RESULT_KEY = 'htHelperEditSingleResult';
 
-        const singleResultOption = () => {
+        const navOption = ( { option, key, defaultOn, text, tip } ) => {
             const label = document.createElement( 'label' );
             label.className = 'ht-helper-nav-option';
-            label.title = 'When a search has no exact title match but finds exactly one mix page, open it and paste the player URL there (needs the MixesDB script)';
+            label.dataset.option = option;
+            label.title = tip;
             const box = document.createElement( 'input' );
             box.type = 'checkbox';
+            box.checked = defaultOn;
             try {
-                box.checked = localStorage.getItem( SINGLE_RESULT_KEY ) === '1';
+                const stored = localStorage.getItem( key );
+                if ( stored === '1' || stored === '0' ) box.checked = stored === '1';
             } catch ( error ) {
-                // Storage blocked: the box stays off, like the MixesDB side.
+                // Storage blocked: the box shows the default, which is also
+                // what the MixesDB side falls back to.
             }
             box.addEventListener( 'change', () => {
                 try {
-                    localStorage.setItem( SINGLE_RESULT_KEY, box.checked ? '1' : '0' );
+                    localStorage.setItem( key, box.checked ? '1' : '0' );
                 } catch ( error ) {
-                    console.info( '[hearthis.at Upload Helper] Could not save the "Edit directly if only 1 search result" option:', error );
+                    console.info( '[hearthis.at Upload Helper] Could not save the "' + text + '" option:', error );
                 }
                 // A focused checkbox counts as a form field for
                 // shortcutAllowed(), so ← / → would stop working until the
                 // next click elsewhere.
                 box.blur();
             } );
-            label.append( box, 'Edit directly if only 1 search result' );
+            label.append( box, text );
             return label;
+        };
+
+        const navOptions = () => {
+            const options = document.createElement( 'span' );
+            options.className = 'ht-helper-nav-options';
+            options.append(
+                navOption( {
+                    option: 'auto-next',
+                    key: AUTO_NEXT_KEY,
+                    defaultOn: true,
+                    text: 'Auto go to next',
+                    tip: 'After the automatic paste is saved, click "Next ›" 1 s later (needs the MixesDB script)',
+                } ),
+                navOption( {
+                    option: 'single-result',
+                    key: SINGLE_RESULT_KEY,
+                    defaultOn: false,
+                    text: 'Edit directly if only 1 search result',
+                    tip: 'When a search has no exact title match but finds exactly one mix page, open it and paste the player URL there (needs the MixesDB script)',
+                } ),
+            );
+            return options;
         };
 
         const tellOpener = ( data ) => {
@@ -399,7 +443,7 @@
                 navButton( 'prev', state.prev ),
                 currentPart( state.current ),
                 navButton( 'next', state.next ),
-                singleResultOption(),
+                navOptions(),
             );
         };
 

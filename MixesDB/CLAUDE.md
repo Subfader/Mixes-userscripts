@@ -69,6 +69,17 @@
   page, old flag, `{}`; fake bar with Next searching for 2.5 s -> clicked at 2.7 s; Next
   greyed out -> note after 1 s. Not tested: the full run with a real save.
 
+## "Auto go to next" (2026.12.06.4)
+- Checkbox in the Upload Helper's bar (`label.ht-helper-nav-option[data-option="auto-next"]`),
+  key `htHelperAutoNext`, read as "anything but `'0'` is on" – default on = the run as before.
+- Read in every `clickNext()` poll, so unticking during the 1 s or while Next is still
+  searching stops the run. Off -> log + `waitForAutoNextTick()`: delegated `change` listener
+  (once per page); a tick calls `clickNext()` at once, without the 1 s (the user just clicked).
+  Only reachable on a page where `afterSave()` accepted the save flag.
+- Tested 2026-12-06 by injecting the bar options + `clickNext()` with a fake Next button: off ->
+  no click; tick -> 1 click; Next searching + untick -> no click after it got enabled; the
+  single-result selector matches only its own box.
+
 ## Only 1 search result -> open it (2026.12.06.1)
 - Option "Edit directly if only 1 search result": the checkbox is drawn by the Upload Helper in its
   popup bar; both scripts share localStorage key `htHelperEditSingleResult` on www.mixesdb.com

@@ -2,8 +2,8 @@
 // @name         MixesDB (by Subfader)
 // @namespace    https://github.com/Subfader/Mixes-userscripts
 // @author       Subfader
-// @version      2026.12.06.3
-// @description  MixesDB tweaks. Mix pages: hides the "Tracklist format" dropdown. Search results page: hides the quick links box and lets the results use the full width. A search from the hearthis.at Upload Helper that lands on a mix page opens the editor and clicks "Paste player URL" (not on Fake/Repeat pages); with the popup option "Edit directly if only 1 search result" also when the search finds exactly one mix page. After the save it waits 1 s and clicks the Upload Helper popup's "Next".
+// @version      2026.12.06.4
+// @description  MixesDB tweaks. Mix pages: hides the "Tracklist format" dropdown. Search results page: hides the quick links box and lets the results use the full width. A search from the hearthis.at Upload Helper that lands on a mix page opens the editor and clicks "Paste player URL" (not on Fake/Repeat pages); with the popup option "Edit directly if only 1 search result" also when the search finds exactly one mix page. After the save it waits 1 s and clicks the Upload Helper popup's "Next" (popup option "Auto go to next", on by default).
 // @homepageURL  https://www.mixesdb.com/w/Help:MixesDB_userscripts
 // @supportURL   https://discord.com/channels/1258107262833262603/1261652394799005858
 // @updateURL    https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/MixesDB/script.user.js
@@ -270,6 +270,16 @@
      * focus (the Next click writes to the clipboard, which needs a focused
      * document), and the click once the button is enabled - it can still be
      * searching for the next track that is not on MixesDB.
+     *
+     * Option "Auto go to next" (user request 2026-12-06, checkbox in the
+     * Upload Helper's bar, on by default = the behaviour before it existed):
+     * off stops the run after the save. It is read on every poll of the
+     * Next button, so unticking it during the 1 s or while Next still
+     * searches stops too. Ticking it on the saved page goes Next at once
+     * (no 1 s: the user just clicked), like a tick of "Edit directly if
+     * only 1 search result" on its results page. Same delegated "change"
+     * listener as there; the Upload Helper's own handler on the box has
+     * stored the value before ours runs.
      */
 
     const SAVED_KEY = "mdbPastePlayerSaved";
@@ -280,6 +290,11 @@
     // button (data-dir "next"). Renaming either there breaks this silently.
     const NEXT_BUTTON = '#ht-helper-popup-nav button[data-dir="next"]';
     const BAR_TIMEOUT = 10000;   // no bar by then = not in the Upload Helper's popup
+    // "Auto go to next": localStorage of www.mixesdb.com, written by the
+    // Upload Helper's checkbox. Anything but "0" is on (default on). Key,
+    // data-option and label class: rename on both sides or not at all.
+    const AUTO_NEXT_KEY = "htHelperAutoNext";
+    const AUTO_NEXT_BOX = '#ht-helper-popup-nav label.ht-helper-nav-option[data-option="auto-next"] input[type="checkbox"]';
     const SEARCH_TIMEOUT = 60000; // Next still searching by then = give up
 
     const watchSave = ( playerUrl ) => {
@@ -323,9 +338,37 @@
         }
     };
 
+    const autoNextWanted = () => {
+        try {
+            return localStorage.getItem( AUTO_NEXT_KEY ) !== "0";
+        } catch ( e ) {
+            return true;
+        }
+    };
+
+    // Saved, but "Auto go to next" is off: go Next as soon as it is ticked.
+    // Once per page; the listener stays for the page's lifetime (untick +
+    // tick again tries again).
+    let waitingForAutoNextTick = false;
+    const waitForAutoNextTick = () => {
+        if ( waitingForAutoNextTick ) return;
+        waitingForAutoNextTick = true;
+        document.addEventListener( "change", ( event ) => {
+            const box = event.target;
+            if ( !box || !box.matches || !box.matches( AUTO_NEXT_BOX ) || !box.checked ) return;
+            log( "\"Auto go to next\" ticked – going Next" );
+            whenFocused( clickNext );
+        } );
+    };
+
     const clickNext = () => {
         const started = Date.now();
         const poll = () => {
+            if ( !autoNextWanted() ) {
+                log( "saved, \"Auto go to next\" is off – stop here (ticking it goes Next)" );
+                waitForAutoNextTick();
+                return;
+            }
             const button = document.querySelector( NEXT_BUTTON );
             if ( button && !button.disabled ) {
                 log( "clicking Next ›:", ( button.title || "" ).split( "\n" )[ 0 ] );
@@ -418,10 +461,11 @@
     const RESULT_COUNT = ".mixesdb-advanced-search-result-count";
     const RESULT_ITEMS = "ul.mw-search-results > li.mw-search-result";
     const RESULTS_TIMEOUT = 20000; // ms for the search app to show its results
-    // The option's checkbox in the Upload Helper's bar. Renaming the label
-    // class there breaks "tick = go" silently (the option itself still works
-    // from the next search).
-    const OPTION_BOX = '#ht-helper-popup-nav label.ht-helper-nav-option input[type="checkbox"]';
+    // The option's checkbox in the Upload Helper's bar (data-option
+    // "single-result"; the other box there is "Auto go to next"). Renaming
+    // the label class or data-option there breaks "tick = go" silently (the
+    // option itself still works from the next search).
+    const OPTION_BOX = '#ht-helper-popup-nav label.ht-helper-nav-option[data-option="single-result"] input[type="checkbox"]';
 
     // The search words of an address, spaces normalised, or "" when there
     // are none. Read at document-start for the page's own address, before
@@ -569,6 +613,9 @@
 
 /*
  * ## Changelog
+ * 2026.12.06.4  The Next after a save follows the new "Auto go to next" option
+ *               in the Upload Helper's popup bar (on by default); ticking it
+ *               on the saved page goes Next at once.
  * 2026.12.06.3  Mix pages: MixesDB's "Tracklist format" dropdown
  *               (.mixesdb-format-picker) is hidden.
  * 2026.12.06.2  Ticking "Edit directly if only 1 search result" while the

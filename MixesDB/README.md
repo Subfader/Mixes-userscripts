@@ -32,11 +32,13 @@ carries on by itself:
    300 ms more
 3. clicks it, which adds the URL to `{{Player}}` and saves the page
 4. 1 s after the saved page shows, clicks **Next ›** in the Upload Helper's popup bar (once it
-   has found the next track)
+   has found the next track) – only while **"Auto go to next"** is ticked in that bar (on by
+   default)
 
 So in the popup it works through the tracks one after another. The run stops at the first track
 whose title has no exact match (the search results show – unless the next feature takes over),
-at the last track, or when you close the popup.
+at the last track, when you untick "Auto go to next", or when you close the popup. Ticking
+"Auto go to next" again on a page that was just saved goes on to Next right away.
 
 It only pastes if the clipboard still holds that same player URL; otherwise a note says so and
 nothing is changed. Pages in [Category:Fake](https://www.mixesdb.com/w/Category:Fake) or

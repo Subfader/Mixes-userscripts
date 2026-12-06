@@ -55,6 +55,14 @@
   run silently. The click is not a user gesture, so `copyThen()`'s `writeText` relies on Chrome
   allowing it in a focused document; elsewhere it fails and the MixesDB side's clipboard check
   stops the run.
+- Bar options (2026.12.06.3): `span.ht-helper-nav-options` right of Next, a flex column:
+  "Auto go to next" on top (user: "above the other"), then "Edit directly if only 1 search
+  result". Each is `label.ht-helper-nav-option[data-option=auto-next|single-result]` built by
+  `navOption()`; stored `'1'`/`'0'` in www.mixesdb.com localStorage, nothing stored = default
+  (`htHelperAutoNext` default ON, so the run behaves as before the option existed;
+  `htHelperEditSingleResult` default off). The MixesDB script finds the boxes by `data-option`
+  (before .3 the single-result selector had none and would also match the new box). Two lines of
+  12 px / line-height 1.2 + 1 px gap = 30 px in the 36 px bar (measured, injected 2026-12-06).
 - "Edit directly if only 1 search result" (2026.12.06.1, user request): checkbox
   `label.ht-helper-nav-option` after Next in the popup bar, redrawn with every `state` message
   (reads localStorage each time). Key `htHelperEditSingleResult` in www.mixesdb.com

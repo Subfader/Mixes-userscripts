@@ -83,12 +83,17 @@ the way; a button is faded while it searches and greyed out when there is no suc
 middle shows the current track's title, which opens its hearthis.at player page in a new tab,
 with its length behind it as `(H:MM:SS)`, and **Copy player URL** (copies it again).
 
-On the right, the checkbox **"Edit directly if only 1 search result"**: when a search has no
-exact title match but finds exactly one mix page, that page opens and the player URL is pasted
-there (needs the [MixesDB](../MixesDB/) script, see
-[Paste player URL on a single search result](../MixesDB/#paste-player-url-on-a-single-search-result)).
-Off by default; remembered for the popup. Ticking it on the results of such a search opens the
-single result right away.
+On the right, two options (both need the [MixesDB](../MixesDB/) script and are remembered for
+the popup):
+
+- **"Auto go to next"** (on by default): after the automatic paste is saved, **Next ›** follows
+  1 s later (see
+  [Paste player URL on an exact search match](../MixesDB/#paste-player-url-on-an-exact-search-match)).
+  Untick it to stop after the save; ticking it again on the saved page goes on at once.
+- **"Edit directly if only 1 search result"** (off by default): when a search has no exact title
+  match but finds exactly one mix page, that page opens and the player URL is pasted there (see
+  [Paste player URL on a single search result](../MixesDB/#paste-player-url-on-a-single-search-result)).
+  Ticking it on the results of such a search opens the single result right away.
 
 ### Hide players used on MixesDB
 
