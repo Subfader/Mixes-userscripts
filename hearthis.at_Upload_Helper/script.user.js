@@ -2,8 +2,8 @@
 // @name         hearthis.at Upload Helper (by Subfader)
 // @namespace    https://github.com/Subfader/Mixes-userscripts
 // @author       Subfader
-// @version      2026.12.05.3
-// @description  hearthis.at: no auto-play of the next track, ⌘+Click opens links in a new tab again, header "Upload" link in the same tab, upload form defaults (Privat off, original MP3 playback), open the new track's player page after saving, the MixesDB status of the track (used / "Add player URL to MixesDB", which opens MixesDB in a popup window with Previous/Next to the neighbouring tracks not on MixesDB) below the title on player pages and in the action bar of track lists, an option to hide the tracks already on MixesDB, and no "Mehr Hörer erreichen" button.
+// @version      2026.12.06.2
+// @description  hearthis.at: no auto-play of the next track, ⌘+Click opens links in a new tab again, header "Upload" link in the same tab, upload form defaults (Privat off, original MP3 playback), the MixesDB status of the track (used / "Add player URL to MixesDB", which opens MixesDB in a popup window with Previous/Next to the neighbouring tracks not on MixesDB and the option "Edit directly if only 1 search result") below the title on player pages and in the action bar of track lists, an option to hide the tracks already on MixesDB, and no "Mehr Hörer erreichen" button.
 // @homepageURL  https://www.mixesdb.com/w/Help:MixesDB_userscripts
 // @supportURL   https://discord.com/channels/1258107262833262603/1261652394799005858
 // @updateURL    https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/hearthis.at_Upload_Helper/script.user.js
@@ -228,7 +228,53 @@
             #${ NAV_ID } .ht-helper-nav-current button {
                 background: transparent; border: 1px solid rgba( 255, 255, 255, 0.4 ); padding: 1px 10px; font-size: 12px;
             }
+            /* "Edit directly if only 1 search result": right of Next, never
+               shrinks, so the title in the middle takes the ellipsis. */
+            #${ NAV_ID } label.ht-helper-nav-option {
+                flex: none; display: flex; align-items: center; gap: 5px;
+                font-size: 12px; opacity: 0.85; cursor: pointer; white-space: nowrap;
+            }
+            #${ NAV_ID } label.ht-helper-nav-option input { margin: 0; cursor: pointer; }
         `;
+
+        // The option "Edit directly if only 1 search result" (user request
+        // 2026-12-06). Only the checkbox lives here. The MixesDB script
+        // (MixesDB/script.user.js) reads the same key when one of our
+        // searches (the "#mdb-paste-player=" hash) ends on the search
+        // results instead of an exact title match: with the option on and
+        // exactly one mix page in the results, it opens that page with the
+        // hash, and its usual exact-match run (Edit -> Paste player URL ->
+        // save -> Next) takes over.
+        // localStorage of www.mixesdb.com (the popup's origin, the MixesDB
+        // script runs there too), '1' = on, anything else = off. Rename on
+        // both sides or not at all.
+        const SINGLE_RESULT_KEY = 'htHelperEditSingleResult';
+
+        const singleResultOption = () => {
+            const label = document.createElement( 'label' );
+            label.className = 'ht-helper-nav-option';
+            label.title = 'When a search has no exact title match but finds exactly one mix page, open it and paste the player URL there (needs the MixesDB script)';
+            const box = document.createElement( 'input' );
+            box.type = 'checkbox';
+            try {
+                box.checked = localStorage.getItem( SINGLE_RESULT_KEY ) === '1';
+            } catch ( error ) {
+                // Storage blocked: the box stays off, like the MixesDB side.
+            }
+            box.addEventListener( 'change', () => {
+                try {
+                    localStorage.setItem( SINGLE_RESULT_KEY, box.checked ? '1' : '0' );
+                } catch ( error ) {
+                    console.info( '[hearthis.at Upload Helper] Could not save the "Edit directly if only 1 search result" option:', error );
+                }
+                // A focused checkbox counts as a form field for
+                // shortcutAllowed(), so ← / → would stop working until the
+                // next click elsewhere.
+                box.blur();
+            } );
+            label.append( box, 'Edit directly if only 1 search result' );
+            return label;
+        };
 
         const tellOpener = ( data ) => {
             if ( !pageWindow.opener ) return;
@@ -353,6 +399,7 @@
                 navButton( 'prev', state.prev ),
                 currentPart( state.current ),
                 navButton( 'next', state.next ),
+                singleResultOption(),
             );
         };
 
@@ -425,72 +472,6 @@
         if ( ts.getValue() !== BITRATE_ORIGINAL ) {
             // Second argument false = do not suppress the change event.
             ts.setValue( BITRATE_ORIGINAL, false );
-        }
-    };
-
-    /*
-     * Open the new track after saving
-     *
-     * The site's own save button (.js-upload-save) publishes all finished
-     * uploads and then loads the profile page via loadAjaxUrl(). The upload
-     * rows carry the new track IDs (data-id), and every track on the profile
-     * page is an element with data-trackid plus data-detail (the track path).
-     * So: remember the first track ID when "save" is clicked, wait for the
-     * profile to show that track, then open its data-detail path.
-     */
-
-    // sessionStorage survives a full page load, in case the site ever falls
-    // back from AJAX navigation to a normal one.
-    const PENDING_KEY = 'htHelperOpenTrack';
-
-    // Give up if the track does not show up on the profile within this time
-    // (e.g. saving failed, or the track is still processing and not listed).
-    const PENDING_MAX_MS = 60000;
-
-    const readPending = () => {
-        try {
-            const pending = JSON.parse( sessionStorage.getItem( PENDING_KEY ) || 'null' );
-            if ( pending && Date.now() - pending.ts < PENDING_MAX_MS ) return pending;
-            sessionStorage.removeItem( PENDING_KEY );
-        } catch ( e ) {}
-        return null;
-    };
-
-    const writePending = ( id ) => {
-        try {
-            sessionStorage.setItem( PENDING_KEY, JSON.stringify( { id, ts: Date.now() } ) );
-        } catch ( e ) {}
-    };
-
-    const clearPending = () => {
-        try {
-            sessionStorage.removeItem( PENDING_KEY );
-        } catch ( e ) {}
-    };
-
-    // Capture phase, so the IDs are read before the site's own click
-    // handler starts publishing and the rows are removed.
-    document.addEventListener( 'click', ( event ) => {
-        if ( !event.target.closest( '.js-upload-save' ) ) return;
-        const row = document.querySelector( '.js-upload-row[data-state="done"][data-id]' );
-        if ( row ) writePending( row.getAttribute( 'data-id' ) );
-    }, true );
-
-    const openPendingTrack = () => {
-        // The upload page itself must not trigger the jump.
-        if ( location.pathname.startsWith( '/upload' ) ) return;
-        const pending = readPending();
-        if ( !pending ) return;
-        const item = document.querySelector( `[data-trackid="${ CSS.escape( pending.id ) }"][data-detail]` );
-        if ( !item ) return;
-        clearPending();
-        const url = new URL( item.getAttribute( 'data-detail' ), location.origin ).href;
-        // Use the site's AJAX navigation when available (keeps the player
-        // running), otherwise a normal page load.
-        if ( typeof pageWindow.loadAjaxUrl === 'function' ) {
-            pageWindow.loadAjaxUrl( url );
-        } else {
-            location.assign( url );
         }
     };
 
@@ -1645,7 +1626,6 @@
         document.querySelectorAll( SEL_HIGHLIGHT ).forEach( hideHighlight );
         document.querySelectorAll( SEL_ACTION_BAR ).forEach( watchActionBar );
         applyHideUsed();
-        openPendingTrack();
     };
 
     // Upload forms appear only after a file is chosen, and AJAX navigation

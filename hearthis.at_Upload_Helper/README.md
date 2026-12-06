@@ -18,11 +18,6 @@ Switches **"Privat – für andere nicht sichtbar"** off and sets **"MP3-Bitrate
 **"Original-MP3 ohne Umwandlung abspielen"** (value `999`). Works for every track form (also
 several uploads at once); each field is set only once, so manual changes stick.
 
-### Player page after saving
-
-Instead of staying on the profile page, opens the player page of the (first) new track. Gives up
-after 60 s if the track doesn't show up on the profile.
-
 ### No auto-play of the next track
 
 When a track ends, the next/related track no longer starts automatically. The "Next sound"
@@ -87,6 +82,13 @@ searches its title, like "Add" did. Tracks further down that were not checked ye
 the way; a button is faded while it searches and greyed out when there is no such track. The
 middle shows the current track's title, which opens its hearthis.at player page in a new tab,
 with its length behind it as `(H:MM:SS)`, and **Copy player URL** (copies it again).
+
+On the right, the checkbox **"Edit directly if only 1 search result"**: when a search has no
+exact title match but finds exactly one mix page, that page opens and the player URL is pasted
+there (needs the [MixesDB](../MixesDB/) script, see
+[Paste player URL on a single search result](../MixesDB/#paste-player-url-on-a-single-search-result)).
+Off by default; remembered for the popup. Ticking it on the results of such a search opens the
+single result right away.
 
 ### Hide players used on MixesDB
 

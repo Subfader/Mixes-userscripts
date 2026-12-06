@@ -6,6 +6,12 @@
   inline at `document-start`. A `script.css` via `loadRawCss()` would arrive after page load and
   let the hidden box flash up / the results jump in width. Move to a `script.css` only once the
   CSS gets big, and accept the flash then (or use `@resource` + `GM_addStyle`).
+- `.mixesdb-format-picker` (2026.12.06.3, user request): the site's "Tracklist format"
+  `<select>` in `div.mw-heading2` of the Tracklist heading on mix pages, built by site JS after
+  load. Hidden site-wide without a body-class scope (the class exists nowhere else). Needs
+  `!important`: the site's `.mixesdb-format-picker { display: inline-block }` has the same
+  specificity and comes after our document-start `<style>`. Checked live 2026-12-06 (logged
+  out).
 - Page scoping by body class, not by URL: MediaWiki puts `mw-special-Search` (also
   `page-Special_Search`) on `<body>` of every search URL shape. Checked live 2026-12-05.
 - `.mw-search-results-info` was not on the page for a plain fulltext search
@@ -54,7 +60,7 @@
   `wgCurRevisionId > baseRev`, flag younger than 60 s. `wgCurRevisionId` is set on edit pages
   too (1239550 on the Ben Liebrand edit page, checked live). sessionStorage = per window, so a
   save in another MixesDB tab never triggers the popup's Next.
-- The run ends by itself: no exact match = no paste = no save = no flag.
+- The run ends by itself: no exact match (and, with the 1-result option, no single mix page) = no paste = no save = no flag.
 - Fake/Repeat: `mw.config wgCategories` (no `Category:` prefix, hidden ones included) checked in
   `onMixPage()` before the clipboard. Checked live on 2007-06-30_-_Ben_Liebrand_-_In_The_Mix
   (`Repeat`); both categories exist (966 / 5764 pages, 2026-12-05). The run stops there too.
@@ -62,3 +68,39 @@
   with `requestSubmit()` – wpPreview no flag, wpSave flag; afterSave rejects same rev, other
   page, old flag, `{}`; fake bar with Next searching for 2.5 s -> clicked at 2.7 s; Next
   greyed out -> note after 1 s. Not tested: the full run with a real save.
+
+## Only 1 search result -> open it (2026.12.06.1)
+- Option "Edit directly if only 1 search result": the checkbox is drawn by the Upload Helper in its
+  popup bar; both scripts share localStorage key `htHelperEditSingleResult` on www.mixesdb.com
+  (`'1'` = on). Rename on both sides or not at all.
+- The search results page is a client-side app: the HTML only has
+  `#mixesdb-advanced-search-mount`, results appear ~0.5 s after load. "Done" = the count line
+  `.mixesdb-advanced-search-result-count` ("Showing 1-1 of 1 results", "Showing 1-0 of 0
+  results") parses; with total 1 it also waits for the `li`. Items:
+  `ul.mw-search-results > li.mw-search-result.mw-search-result-ns-0`, link in
+  `.mw-search-result-heading a`. The app rewrites the URL to `&mode=simple&fulltext=1&profile=…`
+  (hash kept, but ours is already gone by then). All checked live 2026-12-06.
+- The option is read when the results are there, not at load, so ticking it while they load
+  counts.
+- Ticked on results already shown (2026.12.06.2, user: "when checked you should auto edit and
+  insert, just like with title match"): a results page reached with the hash and the option off
+  keeps the player URL in memory and listens (document, delegated) for `change` on
+  `#ht-helper-popup-nav label.ht-helper-nav-option input[type="checkbox"]` – the Upload
+  Helper's bar is redrawn on every state message, so no listener on the box itself. Its own
+  change handler (on the box) has stored `'1'` before ours runs. Renaming that label class breaks
+  this part silently.
+- Guard: the `search` URL parameter must still be the one of the page load (`landedSearchTerm`,
+  read at document-start; `+` and `%20` both decode to a space). A new search from the box
+  reloads the page (checked 2026-12-06: no hash, no listener), so this is only the net for
+  results swapped in place.
+- Tested 2026-12-06 by injecting the block + a copy of the checkbox on the live 1-result page:
+  off -> waits; tick -> right URL + hash; untick -> nothing; tick after `replaceState` to
+  another `search` -> "not our search", nothing.
+- The single result is opened WITH the hash, so `onMixPage()` does the rest (Fake/Repeat,
+  clipboard, Edit…). No own checks duplicated here; only ns 0 and a same-origin `/w/` link.
+- `location.assign`, not replace: Back returns to the results, which then have no hash (removed
+  at document-start), so no loop.
+- 1-result test query: `Warmduscher Pick Up 2005-06-22` (2026-12-06).
+- Tested 2026-12-06 by injecting the block on live results pages with `location.assign` stubbed:
+  1 result + on -> right URL + hash; off -> nothing; 4 results -> nothing; count/list appearing
+  0.6/1.0 s late -> waited and went. Not tested: the full run with the installed scripts.

@@ -2,8 +2,8 @@
 // @name         MixesDB (by Subfader)
 // @namespace    https://github.com/Subfader/Mixes-userscripts
 // @author       Subfader
-// @version      2026.12.05.3
-// @description  MixesDB tweaks. Search results page: hides the quick links box and lets the results use the full width. A search from the hearthis.at Upload Helper that lands on a mix page opens the editor and clicks "Paste player URL" (not on Fake/Repeat pages); after the save it waits 1 s and clicks the Upload Helper popup's "Next".
+// @version      2026.12.06.3
+// @description  MixesDB tweaks. Mix pages: hides the "Tracklist format" dropdown. Search results page: hides the quick links box and lets the results use the full width. A search from the hearthis.at Upload Helper that lands on a mix page opens the editor and clicks "Paste player URL" (not on Fake/Repeat pages); with the popup option "Edit directly if only 1 search result" also when the search finds exactly one mix page. After the save it waits 1 s and clicks the Upload Helper popup's "Next".
 // @homepageURL  https://www.mixesdb.com/w/Help:MixesDB_userscripts
 // @supportURL   https://discord.com/channels/1258107262833262603/1261652394799005858
 // @updateURL    https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/MixesDB/script.user.js
@@ -18,9 +18,10 @@
 
 // @match covers every wiki page (/w/*) because the search results page comes
 // in several URL shapes (/w/Special:Search?search=…, /w/index.php?search=…&title=Special:Search,
-// the same with &fulltext=1). Instead of testing the URL, every rule is scoped
-// to the body class MediaWiki puts on that page ("mw-special-Search"), so the
-// CSS is inert everywhere else.
+// the same with &fulltext=1). Instead of testing the URL, the search page rules
+// are scoped to the body class MediaWiki puts on that page ("mw-special-Search"),
+// so they are inert everywhere else. Rules for elements that only exist where
+// they should be hidden anyway (the tracklist format dropdown) need no scope.
 //
 // @run-at document-start + CSS kept inline (no script.css loaded via loadRawCss):
 // the style is in place before the page renders, so the quick links box never
@@ -36,10 +37,20 @@
      * CSS
      */
 
-    // Every selector is prefixed with this body class, see the comment above.
+    // Search page selectors are prefixed with this body class, see the
+    // comment above.
     const SEARCH_PAGE = "body.mw-special-Search";
 
     const CSS = [
+        // Mix pages: MixesDB's own "Tracklist format" dropdown next to the
+        // Tracklist heading (user request 2026-12-06). Built by the site's
+        // JS after load, so it can't flash up before this style is there.
+        // !important: the site's rule ".mixesdb-format-picker { display:
+        // inline-block }" has the same specificity and its stylesheet comes
+        // after this <style> (ours is added at document-start), so without
+        // it the site's rule would win.
+        ".mixesdb-format-picker { display: none !important; }",
+
         // Search results page: the box of quick links next to the results is
         // not needed – hiding it frees the space for the results.
         SEARCH_PAGE + " .mixesdb-search-quick-links { display: none; }",
@@ -77,7 +88,10 @@
      * search URL. The browser keeps a URL's hash across a redirect whose
      * target has none (checked 2026-12-05), so:
      *   - hash on a mix page    = the search found an exact match
-     *   - hash on Special:Search = no exact match, results list -> nothing to do
+     *   - hash on Special:Search = no exact match, results list -> nothing to
+     *                             do, unless the option "Edit directly if only
+     *                             1 search result" is on and there is exactly
+     *                             one mix page (see further down)
      *   - no hash               = any other visit, also the reload after
      *                             saving -> nothing to do, no loop possible
      *
@@ -357,6 +371,153 @@
         setTimeout( () => whenFocused( clickNext ), NEXT_DELAY );
     };
 
+    /*
+     * No exact match, but exactly 1 search result -> open it
+     *
+     * User request 2026-12-06: option "Edit directly if only 1 search
+     * result" in the bar of the Upload Helper's popup. When one of its
+     * searches (hash = it came from the Upload Helper, never a search typed
+     * here) lands on the search results and they list exactly one mix page,
+     * that page is opened WITH the hash. There the exact-match run above
+     * takes over unchanged: Fake/Repeat check, clipboard check, Edit, Paste,
+     * save, Next. So a run through the popup's tracks now also goes on
+     * after a search with a single hit.
+     *
+     * - The checkbox is drawn by the Upload Helper; both scripts read the
+     *   same localStorage key of www.mixesdb.com ('1' = on). Rename it on
+     *   both sides or not at all. Read when the results are there, so a
+     *   box ticked while they load still counts.
+     * - The results are drawn by MixesDB's own search app after the page
+     *   load (the HTML has only "#mixesdb-advanced-search-mount"; ~0.5 s,
+     *   checked 2026-12-06). Its count line "Showing 1-1 of 1 results"
+     *   says when they are complete; the list items alone can't tell "1
+     *   result" from "the rest is still coming".
+     * - Only a result in the main namespace (mix pages,
+     *   "mw-search-result-ns-0") and only a link on this site under /w/.
+     * - Ticked while the results already show (user request 2026-12-06:
+     *   "when checked you should auto edit and insert, just like with title
+     *   match"): a results page reached through the hash keeps listening
+     *   for the box being ticked and then looks at the results again, so
+     *   the single result opens right away instead of from the next search.
+     *   The box is found by its selector in the Upload Helper's bar
+     *   (OPTION_BOX); the bar is redrawn on every state message, hence one
+     *   delegated listener on the document instead of one on the box. The
+     *   Upload Helper's own change handler sits on the box itself, so it
+     *   has stored the new value before this one runs (bubbling).
+     * - Only while the results are still the ones of OUR search. A new
+     *   search from the search box loads a new page (checked 2026-12-06),
+     *   which has no hash and so no listener - but the search app is
+     *   client-side and could swap the results in place one day, and those
+     *   must not get this player URL. So the "search" parameter of the
+     *   address is compared with the one the page was loaded with (the app
+     *   keeps it and only adds "&mode=simple&fulltext=1&profile=…", checked
+     *   2026-12-06).
+     */
+
+    const SINGLE_RESULT_KEY = "htHelperEditSingleResult";
+    const RESULT_COUNT = ".mixesdb-advanced-search-result-count";
+    const RESULT_ITEMS = "ul.mw-search-results > li.mw-search-result";
+    const RESULTS_TIMEOUT = 20000; // ms for the search app to show its results
+    // The option's checkbox in the Upload Helper's bar. Renaming the label
+    // class there breaks "tick = go" silently (the option itself still works
+    // from the next search).
+    const OPTION_BOX = '#ht-helper-popup-nav label.ht-helper-nav-option input[type="checkbox"]';
+
+    // The search words of an address, spaces normalised, or "" when there
+    // are none. Read at document-start for the page's own address, before
+    // the search app rewrites it.
+    const searchTermOf = ( href ) => {
+        try {
+            return ( new URL( href ).searchParams.get( "search" ) || "" ).trim().replace( /\s+/g, " " );
+        } catch ( e ) {
+            return "";
+        }
+    };
+    const landedSearchTerm = searchTermOf( location.href );
+
+    // On the results of our search with the option off: wait for it to be
+    // ticked. Once per page, the listener stays for the page's lifetime
+    // (untick + tick again looks again).
+    let waitingForTick = false;
+    const waitForTick = ( playerUrl ) => {
+        if ( waitingForTick ) return;
+        waitingForTick = true;
+        document.addEventListener( "change", ( event ) => {
+            const box = event.target;
+            if ( !box || !box.matches || !box.matches( OPTION_BOX ) || !box.checked ) return;
+            log( "\"Edit directly if only 1 search result\" ticked – looking at the results again" );
+            onSearchPage( playerUrl );
+        } );
+    };
+
+    const singleResultWanted = () => {
+        try {
+            return localStorage.getItem( SINGLE_RESULT_KEY ) === "1";
+        } catch ( e ) {
+            return false;
+        }
+    };
+
+    // "Showing 1-7 of 7 results" -> 7, "… of 1,234 results" -> 1234,
+    // anything else (still loading, wording changed) -> NaN.
+    const resultTotal = ( text ) => {
+        const match = /\bof\s+([\d,.]+)\s+results?\b/i.exec( text || "" );
+        return match ? Number( match[ 1 ].replace( /\D/g, "" ) ) : NaN;
+    };
+
+    const onSearchPage = ( playerUrl ) => {
+        const started = Date.now();
+        const poll = () => {
+            const countEl = document.querySelector( RESULT_COUNT );
+            const total = countEl ? resultTotal( countEl.textContent ) : NaN;
+            const items = document.querySelectorAll( RESULT_ITEMS );
+            // Not ready: no count line yet, or it says 1 and the list is
+            // not drawn yet.
+            if ( isNaN( total ) || ( total === 1 && items.length === 0 ) ) {
+                if ( Date.now() - started > RESULTS_TIMEOUT ) {
+                    log( "no exact title match, and the search results never showed up – stop" );
+                    return;
+                }
+                setTimeout( poll, 100 );
+                return;
+            }
+            if ( !singleResultWanted() ) {
+                log( "no exact title match (" + total + " results; \"Edit directly if only 1 search result\" is off – ticking it looks again)" );
+                waitForTick( playerUrl );
+                return;
+            }
+            const term = searchTermOf( location.href );
+            if ( !landedSearchTerm || term !== landedSearchTerm ) {
+                log( "the results are not the ones of the Upload Helper's search any more (" + JSON.stringify( landedSearchTerm ) + " -> " + JSON.stringify( term ) + ") – nothing to do" );
+                return;
+            }
+            if ( total !== 1 || items.length !== 1 ) {
+                log( "no exact title match, " + total + " results (" + items.length + " listed) – nothing to do" );
+                return;
+            }
+            const item = items[ 0 ];
+            const link = item.querySelector( ".mw-search-result-heading a[href]" );
+            if ( !item.classList.contains( "mw-search-result-ns-0" ) || !link ) {
+                log( "the only result is no mix page – nothing to do:", item.className );
+                return;
+            }
+            let url;
+            try {
+                url = new URL( link.getAttribute( "href" ), location.href );
+            } catch ( e ) {
+                url = null;
+            }
+            if ( !url || url.origin !== location.origin || !url.pathname.startsWith( "/w/" ) ) {
+                log( "the only result has an odd link – nothing to do:", link.getAttribute( "href" ) );
+                return;
+            }
+            url.hash = PASTE_HASH + encodeURIComponent( playerUrl );
+            log( "no exact title match, but exactly 1 search result – opening it:", url.href );
+            location.assign( url.href );
+        };
+        poll();
+    };
+
     const onEditPage = ( playerUrl ) => {
         const started = Date.now();
         const poll = () => {
@@ -395,6 +556,8 @@
                     onEditPage( pastePlayerUrl );
                 } else if ( isMixPage() ) {
                     onMixPage( pastePlayerUrl );
+                } else if ( mw.config.get( "wgCanonicalSpecialPageName" ) === "Search" ) {
+                    onSearchPage( pastePlayerUrl );
                 } else {
                     log( "no exact title match (" + mw.config.get( "wgPageName" ) + ") – nothing to do" );
                 }
@@ -406,6 +569,16 @@
 
 /*
  * ## Changelog
+ * 2026.12.06.3  Mix pages: MixesDB's "Tracklist format" dropdown
+ *               (.mixesdb-format-picker) is hidden.
+ * 2026.12.06.2  Ticking "Edit directly if only 1 search result" while the
+ *               results of such a search show opens the single result right
+ *               away (and pastes, like on an exact match) instead of waiting
+ *               for the next search.
+ * 2026.12.06.1  Option "Edit directly if only 1 search result" (checkbox in the
+ *               Upload Helper's popup bar): a search from it without an exact
+ *               match but with exactly one mix page in the results opens that
+ *               page and pastes there like on an exact match.
  * 2026.12.05.3  After that automatic paste is saved: wait 1 s, then click
  *               "Next ›" in the hearthis.at Upload Helper's popup bar. No
  *               automatic paste on pages in Category:Fake or Category:Repeat.

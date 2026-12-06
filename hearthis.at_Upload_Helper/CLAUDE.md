@@ -16,7 +16,7 @@
 - Form element IDs have a random per-form prefix (`upwxeppnyx-bitrate`), so fields are found via `data-name` (`privat`, `mp3_lo_bitrate`).
 - The bitrate `<select>` is wrapped by Tom Select. Set it via `select.tomselect.setValue()`, not `select.value`, or the visible control stays on the old value. Needs `@grant none` so the page's `tomselect` property is reachable.
 - `@match` is `https://hearthis.at/*` on purpose: the site navigates via `window.loadAjaxUrl()`, so upload page, profile and player pages appear without a full load. Everything runs from one MutationObserver.
-- Save flow (`music.upload.js`, `Upload.prototype.publish`): `.js-upload-save` click → POST `ids` → `loadAjaxUrl(config.profile)`. The script grabs the first `.js-upload-row[data-state="done"]` `data-id` on click (capture phase), then waits on the profile for `[data-trackid=ID][data-detail]` and opens `data-detail`.
+- Save flow (`music.upload.js`, `Upload.prototype.publish`): `.js-upload-save` click → POST `ids` → `loadAjaxUrl(config.profile)`. Until 2026.12.06.1 the script grabbed the first `.js-upload-row[data-state="done"]` `data-id` on click (capture phase, sessionStorage `htHelperOpenTrack`), waited on the profile for `[data-trackid=ID][data-detail]` and opened `data-detail`. Removed in 2026.12.06.2 (user request): after saving the profile page now stays. Bring it back from git history (`openPendingTrack`) if wanted again.
 - Player page marker: `#global_content [data-trackid][data-detail] h1` (profile list items have no `h1`).
 - MixesDB link uses `index.php?title=Special:Search&search=…&go=Go` → 302 to the page if the exact title exists.
 - Track list items: `li[data-trackid][data-detail]` with `data-playlist-title`, action bar `[data-player-actions]` (children carry `data-player-action`: like, highlight, edit, download; dropdowns are `.js-dropdown`). The player page's own item has the `<h1>` and no action bar in that form; its status pill goes into `div.ht-helper-mixesdb` right after the `<h1>` (parent is a flex column with gap, so no margins). Both places share `checkStatus(host, item)`.
@@ -55,3 +55,13 @@
   run silently. The click is not a user gesture, so `copyThen()`'s `writeText` relies on Chrome
   allowing it in a focused document; elsewhere it fails and the MixesDB side's clipboard check
   stops the run.
+- "Edit directly if only 1 search result" (2026.12.06.1, user request): checkbox
+  `label.ht-helper-nav-option` after Next in the popup bar, redrawn with every `state` message
+  (reads localStorage each time). Key `htHelperEditSingleResult` in www.mixesdb.com
+  localStorage, read by the MixesDB script on the search results page – the logic lives there
+  (it owns the hash). The box blurs itself after a change: a focused input makes
+  `shortcutAllowed()` refuse ← / →. Tested by injecting the bar on mixesdb.com: label click
+  toggles + stores, survives a redraw, fits next to a long title at 1024 px.
+  The MixesDB script (2026.12.06.2) also listens for `change` on that box to act on the
+  results already shown: keep `label.ht-helper-nav-option`, the `input[type=checkbox]` and the
+  order "store in the box's own handler, bubble later" as they are.
