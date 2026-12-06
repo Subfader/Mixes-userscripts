@@ -44,3 +44,14 @@
 - Focus can't be tested in Claude in Chrome: the controlled tab always reports `document.hasFocus() === true` (focus emulation), even with the popup in front. Only the user's real clicks show it.
 
 - Search URL hash (2026.12.05.2): `mixesdbUrl(title, playerUrl)` appends `#mdb-paste-player=<encoded player URL>` (both callers: "Add" link and `popupTrackInfo`). The hash survives MixesDB's 302 to an exact match, and the MixesDB script (`MixesDB/script.user.js`) then clicks Edit + "Paste player URL" if the clipboard holds that URL. Renaming the hash breaks that silently – change both sides. `playerUrlOf()` is shared with `copyPlayerUrl()` so hash and clipboard hold the same string.
+- Short player URL (2026.12.05.3, user request): `playerUrlOf(track)` builds
+  `https://hearthis.at/<data-trackid>/` instead of origin + `data-detail` (slug URL). It feeds
+  the clipboard, the search hash, the popup's Copy button and the popup title link. hearthis.at
+  301s it to the slug page (curl, 2026-12-05). The MixesDB status check already searched both
+  forms (`mdbCheckTrack`), so pasted short URLs still turn the pill green.
+- Next button clicked from outside (2026.12.05.3 of the MixesDB script): after its automatic
+  paste is saved, `MixesDB/script.user.js` clicks `#ht-helper-popup-nav button[data-dir="next"]`
+  and reads `disabled` / `is-searching`. Renaming `NAV_ID`, `data-dir` or that class breaks the
+  run silently. The click is not a user gesture, so `copyThen()`'s `writeText` relies on Chrome
+  allowing it in a focused document; elsewhere it fails and the MixesDB side's clipboard check
+  stops the run.

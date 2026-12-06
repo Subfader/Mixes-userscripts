@@ -40,11 +40,12 @@ The header's "Upload" link opens in the same tab instead of a new one.
 ### MixesDB status on player pages
 
 Below the title, the same MixesDB status pill as in the track lists: green **"Player is used on
-MixesDB"** or orange **"Add player URL to MixesDB"**. The "Add" link copies the player page URL
-to the clipboard and uses MixesDB's "Go" search, so an existing page with exactly that title opens
+MixesDB"** or orange **"Add player URL to MixesDB"**. The "Add" link copies the player URL in its
+short form (`https://hearthis.at/<track ID>/`, not `/<user>/<track-name>/`) to the clipboard and uses MixesDB's "Go" search, so an existing page with exactly that title opens
 directly; otherwise the search results show. With the [MixesDB](../MixesDB/) and
 [Paste player URLs](../Paste_player_URLs/) scripts installed, an exact match goes on by itself:
-the editor opens and the copied player URL is pasted and saved (see
+the editor opens, the copied player URL is pasted and saved, and in the popup **Next ›** follows
+1 s later (see
 [Paste player URL on an exact search match](../MixesDB/#paste-player-url-on-an-exact-search-match)).
 
 ### MixesDB status in track lists

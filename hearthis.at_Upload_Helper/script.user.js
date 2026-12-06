@@ -2,7 +2,7 @@
 // @name         hearthis.at Upload Helper (by Subfader)
 // @namespace    https://github.com/Subfader/Mixes-userscripts
 // @author       Subfader
-// @version      2026.12.05.2
+// @version      2026.12.05.3
 // @description  hearthis.at: no auto-play of the next track, ⌘+Click opens links in a new tab again, header "Upload" link in the same tab, upload form defaults (Privat off, original MP3 playback), open the new track's player page after saving, the MixesDB status of the track (used / "Add player URL to MixesDB", which opens MixesDB in a popup window with Previous/Next to the neighbouring tracks not on MixesDB) below the title on player pages and in the action bar of track lists, an option to hide the tracks already on MixesDB, and no "Mehr Hörer erreichen" button.
 // @homepageURL  https://www.mixesdb.com/w/Help:MixesDB_userscripts
 // @supportURL   https://discord.com/channels/1258107262833262603/1261652394799005858
@@ -177,6 +177,10 @@
             openInBackgroundTab( event );
         }, true );
 
+        // NAV_ID, the Next button's data-dir="next" and its "is-searching"
+        // class are read by the MixesDB script (MixesDB/script.user.js),
+        // which clicks Next after its automatic paste is saved. Rename them
+        // on both sides or not at all.
         const NAV_ID = 'ht-helper-popup-nav';
         const NAV_HEIGHT = 36;
         // Fixed bar plus the same padding on <body>, so the page starts below
@@ -534,15 +538,20 @@
         search: title,
         go: 'Go',
     } ) + ( playerUrl ? '#' + PASTE_PLAYER_HASH + encodeURIComponent( playerUrl ) : '' );
-    const playerUrlOf = ( detail ) => new URL( detail, location.origin ).href;
+    // The player URL that goes to MixesDB is the numeric short URL
+    // https://hearthis.at/<track ID>/ (user request 2026-12-05), not the
+    // slug URL /<user>/<permalink>/ from data-detail: it is the form MixesDB
+    // embeds, and it survives a renamed user or track (hearthis.at answers
+    // it with a 301 to the current slug URL, checked 2026-12-05).
+    // track.id was checked to be digits in trackOf(), so this never builds
+    // "/undefined/".
+    const playerUrlOf = ( track ) => HEARTHIS_ORIGIN + '/' + track.id + '/';
 
-    // Copy the clean player page URL (origin + data-detail, without query
-    // strings or hashes) so it can be pasted on MixesDB. Must be called from
-    // a click handler: the click is a user gesture, so the clipboard API is
-    // allowed.
-    const copyPlayerUrl = ( detail ) => {
-        const url = detail ? playerUrlOf( detail ) : location.href;
-        navigator.clipboard.writeText( url ).catch( () => {} );
+    // Copy the player URL so it can be pasted on MixesDB. Must be called
+    // from a click handler: the click is a user gesture, so the clipboard
+    // API is allowed.
+    const copyPlayerUrl = ( track ) => {
+        navigator.clipboard.writeText( playerUrlOf( track ) ).catch( () => {} );
     };
 
     /*
@@ -692,8 +701,8 @@
     const popupTrackInfo = ( track ) => ( {
         id: track.id,
         title: track.title,
-        playerUrl: playerUrlOf( track.detail ),
-        searchUrl: mixesdbUrl( track.title, playerUrlOf( track.detail ) ),
+        playerUrl: playerUrlOf( track ),
+        searchUrl: mixesdbUrl( track.title, playerUrlOf( track ) ),
         // Seconds or null (see trackOf), shown behind the title.
         duration: track.duration,
     } );
@@ -1244,7 +1253,7 @@
             icon = 'fa-circle-plus';
             label = MIXESDB_ADD_LABEL;
             tip = 'Searches the title on MixesDB and copies the player URL';
-            el.href = mixesdbUrl( track.title, playerUrlOf( track.detail ) );
+            el.href = mixesdbUrl( track.title, playerUrlOf( track ) );
         } else if ( state === 'failed' ) {
             icon = 'fa-triangle-exclamation';
             label = 'MixesDB check failed';
@@ -1266,7 +1275,7 @@
                 // Keep site handlers on the track item from acting on it.
                 event.stopPropagation();
                 if ( state !== 'unused' ) return;
-                copyPlayerUrl( track.detail );
+                copyPlayerUrl( track );
                 mdbCache.delete( track.id );
                 mdbRecheck.add( track.id );
                 if ( event.button !== 0 || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey ) return;

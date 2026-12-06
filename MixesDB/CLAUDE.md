@@ -39,3 +39,26 @@
   `pastePlayerUrl` tool added 500 ms late and clicked it 307 ms after it appeared. A programmatic
   `click()` on a WikiEditor tool's `<a>` runs its callback. Not tested: the full round trip with
   the installed scripts and a real save.
+
+## Save -> 1 s -> Next, Fake/Repeat (2026.12.05.3)
+- Contract with the Upload Helper's popup bar: `#ht-helper-popup-nav button[data-dir="next"]`
+  (its `NAV_ID` / `navButton('next')`). Disabled + `is-searching` = still looking (wait, up to
+  60 s); disabled without it = no next track (note, stop). No bar after 10 s = not in the popup.
+  Its click copies the next player URL WITHOUT a user gesture: Chrome only needs a focused
+  document (hence `whenFocused`), Firefox/Safari want a click – there the copy fails, the
+  Upload Helper navigates anyway, and the next page stops at our clipboard check. Safe.
+- "Saved" = sessionStorage flag `mdbPastePlayerSaved` (`{ page, baseRev, url, ts }`), written by
+  a capture `submit` listener armed right before the Paste click: only `#editform` submitted via
+  `wpSave` (`event.submitter`) within 15 s. The next page load takes and removes it at
+  document-start (one shot) and goes Next only on `wgAction=view`, same `wgPageName`,
+  `wgCurRevisionId > baseRev`, flag younger than 60 s. `wgCurRevisionId` is set on edit pages
+  too (1239550 on the Ben Liebrand edit page, checked live). sessionStorage = per window, so a
+  save in another MixesDB tab never triggers the popup's Next.
+- The run ends by itself: no exact match = no paste = no save = no flag.
+- Fake/Repeat: `mw.config wgCategories` (no `Category:` prefix, hidden ones included) checked in
+  `onMixPage()` before the clipboard. Checked live on 2007-06-30_-_Ben_Liebrand_-_In_The_Mix
+  (`Repeat`); both categories exist (966 / 5764 pages, 2026-12-05). The run stops there too.
+- Tested 2026-12-05 by injecting the new block on a live view page (no save): fake `#editform`
+  with `requestSubmit()` – wpPreview no flag, wpSave flag; afterSave rejects same rev, other
+  page, old flag, `{}`; fake bar with Next searching for 2.5 s -> clicked at 2.7 s; Next
+  greyed out -> note after 1 s. Not tested: the full run with a real save.

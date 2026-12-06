@@ -26,10 +26,18 @@ carries on by itself:
 2. waits for the **Paste player URL** button of [Paste player URLs](../Paste_player_URLs/), then
    300 ms more
 3. clicks it, which adds the URL to `{{Player}}` and saves the page
+4. 1 s after the saved page shows, clicks **Next ›** in the Upload Helper's popup bar (once it
+   has found the next track)
 
-It only does this if the clipboard still holds that same player URL; otherwise a note says so and
-nothing is changed. Searches typed on MixesDB itself are never pasted, only the ones from the
-Upload Helper. A page opened in a background tab waits until you switch to it.
+So in the popup it works through the tracks one after another. The run stops at the first track
+whose title has no exact match (the search results show), at the last track, or when you close
+the popup.
+
+It only pastes if the clipboard still holds that same player URL; otherwise a note says so and
+nothing is changed. Pages in [Category:Fake](https://www.mixesdb.com/w/Category:Fake) or
+[Category:Repeat](https://www.mixesdb.com/w/Category:Repeat) are never pasted into either (a
+note says so). Searches typed on MixesDB itself are never pasted, only the ones from the Upload
+Helper. A page opened in a background tab waits until you switch to it.
 
 ## Known limitations
 
@@ -38,3 +46,6 @@ Upload Helper. A page opened in a background tab waits until you switch to it.
   something else before the search.
 - "Exactly that title" is MediaWiki's "Go" match, which also ignores differences in upper and
   lower case.
+- **Next ›** copies the next player URL without a click. Chrome allows that while the popup is
+  in front; where the browser refuses, the next track stops at the clipboard check (nothing
+  wrong is saved).

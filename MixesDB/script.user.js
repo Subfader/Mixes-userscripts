@@ -2,8 +2,8 @@
 // @name         MixesDB (by Subfader)
 // @namespace    https://github.com/Subfader/Mixes-userscripts
 // @author       Subfader
-// @version      2026.12.05.2
-// @description  MixesDB tweaks. Search results page: hides the quick links box and lets the results use the full width. A search from the hearthis.at Upload Helper that lands on a mix page opens the editor and clicks "Paste player URL".
+// @version      2026.12.05.3
+// @description  MixesDB tweaks. Search results page: hides the quick links box and lets the results use the full width. A search from the hearthis.at Upload Helper that lands on a mix page opens the editor and clicks "Paste player URL" (not on Fake/Repeat pages); after the save it waits 1 s and clicks the Upload Helper popup's "Next".
 // @homepageURL  https://www.mixesdb.com/w/Help:MixesDB_userscripts
 // @supportURL   https://discord.com/channels/1258107262833262603/1261652394799005858
 // @updateURL    https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/MixesDB/script.user.js
@@ -81,8 +81,9 @@
      *   - no hash               = any other visit, also the reload after
      *                             saving -> nothing to do, no loop possible
      *
-     * Mix page: if the clipboard holds that same player URL, click "Edit"
-     * (the hash goes along). Edit page: wait for the "Paste player URL"
+     * Mix page: unless it is in Category:Fake or Category:Repeat, and if the
+     * clipboard holds that same player URL, click "Edit" (the hash goes
+     * along). Edit page: wait for the "Paste player URL"
      * button of the Paste player URLs script, wait 300 ms, click it. That
      * script reads the clipboard, adds the URL to {{Player}} and saves.
      *
@@ -91,7 +92,8 @@
      * an older URL in the clipboard - which the Paste button would then save
      * into the wrong mix page.
      *
-     * Logs are always on: this part only runs when the hash is there.
+     * Logs are always on: this part only runs when the hash (or the save
+     * flag, see "After the paste is saved" below) is there.
      */
 
     const PASTE_HASH = "mdb-paste-player=";
@@ -185,7 +187,19 @@
         && !mw.config.get( "wgIsMainPage" )
         && mw.config.get( "wgArticleId" ) > 0;
 
+    // Pages in these categories get no automatic paste (user request
+    // 2026-12-05): a fake or repeat page has the right title but is not
+    // where the player belongs. wgCategories holds the page's categories
+    // without the "Category:" prefix, hidden ones included (checked
+    // 2026-12-05 on 2007-06-30_-_Ben_Liebrand_-_In_The_Mix: "Repeat").
+    const NO_PASTE_CATEGORIES = [ "Fake", "Repeat" ];
+
     const onMixPage = ( playerUrl ) => {
+        const blocked = ( mw.config.get( "wgCategories" ) || [] ).find( ( cat ) => NO_PASTE_CATEGORIES.includes( cat ) );
+        if ( blocked ) {
+            notify( "This page is in Category:" + blocked + ", so the player URL was not pasted.", "warn" );
+            return;
+        }
         const editLink = document.querySelector( "#ca-edit a[href]" );
         if ( !editLink ) {
             log( "exact match, but no Edit tab (logged out?) – stop" );
@@ -211,13 +225,148 @@
         } );
     };
 
+    /*
+     * After the paste is saved: wait 1 s, then "Next ›"
+     *
+     * User request 2026-12-05: once the automatic paste is saved, go on to
+     * the next track by itself. "Next ›" is the button in the bar the
+     * hearthis.at Upload Helper puts on top of its MixesDB popup window. Its
+     * click copies the next track's player URL and searches its title - so
+     * every exact match runs Edit -> Paste -> save -> Next again, and the run
+     * stops by itself at the first track without an exact title match (no
+     * mix page = no paste, no save), at the last track (Next greyed out) or
+     * when the popup is closed.
+     *
+     * Edit page: right before the Paste click, a submit listener is armed.
+     * Only a submit of the edit form through "Save changes" (wpSave) within
+     * SAVE_WINDOW counts - that is the save the Paste player URLs script
+     * triggers with save.click(). A Paste that failed (URL already there,
+     * clipboard empty) never submits, and a manual save much later is not
+     * taken for ours. The submit writes a flag to sessionStorage, which
+     * belongs to this window alone (the popup's MixesDB tab, not other
+     * MixesDB tabs) and survives the form POST and its redirect.
+     *
+     * Next page load: the flag is read and removed at once (one shot). Only
+     * the view of the SAME page with a NEWER revision than the edit page had
+     * (wgCurRevisionId, set on edit pages too, checked 2026-12-05) proves the
+     * save went through. An edit conflict, a preview or a captcha lands on
+     * action=submit instead -> no Next, the run stops there.
+     *
+     * Then 1 s (user's wording: "after page is saved: wait 1s then go NEXT"),
+     * focus (the Next click writes to the clipboard, which needs a focused
+     * document), and the click once the button is enabled - it can still be
+     * searching for the next track that is not on MixesDB.
+     */
+
+    const SAVED_KEY = "mdbPastePlayerSaved";
+    const SAVE_WINDOW = 15000;   // ms from the Paste click to its save's submit
+    const SAVED_MAX_AGE = 60000; // ms from that submit to the saved page's load
+    const NEXT_DELAY = 1000;     // ms between the saved page and the Next click (user request)
+    // The Upload Helper's bar (NAV_ID "ht-helper-popup-nav") and its Next
+    // button (data-dir "next"). Renaming either there breaks this silently.
+    const NEXT_BUTTON = '#ht-helper-popup-nav button[data-dir="next"]';
+    const BAR_TIMEOUT = 10000;   // no bar by then = not in the Upload Helper's popup
+    const SEARCH_TIMEOUT = 60000; // Next still searching by then = give up
+
+    const watchSave = ( playerUrl ) => {
+        const clicked = Date.now();
+        const page = mw.config.get( "wgPageName" );
+        const baseRev = mw.config.get( "wgCurRevisionId" );
+        const onSubmit = ( event ) => {
+            if ( Date.now() - clicked > SAVE_WINDOW ) {
+                document.removeEventListener( "submit", onSubmit, true );
+                return;
+            }
+            if ( !event.target || event.target.id !== "editform" ) return;
+            if ( !event.submitter || event.submitter.id !== "wpSave" ) return;
+            document.removeEventListener( "submit", onSubmit, true );
+            try {
+                sessionStorage.setItem( SAVED_KEY, JSON.stringify( { page, baseRev, url: playerUrl, ts: Date.now() } ) );
+                log( "save submitted (base rev " + baseRev + ") – the saved page goes on to Next" );
+            } catch ( e ) {
+                log( "could not write the save flag (" + e.name + ") – no Next after this save" );
+            }
+        };
+        // Capture phase: runs before any of the site's submit handlers.
+        document.addEventListener( "submit", onSubmit, true );
+    };
+
+    // Read and remove at document-start, so the flag is used by exactly one
+    // page load, whatever that page is. null = no flag.
+    const takeSavedFlag = () => {
+        let raw;
+        try {
+            raw = sessionStorage.getItem( SAVED_KEY );
+            if ( raw === null ) return null;
+            sessionStorage.removeItem( SAVED_KEY );
+        } catch ( e ) {
+            return null;
+        }
+        try {
+            return JSON.parse( raw ) || {};
+        } catch ( e ) {
+            return {};
+        }
+    };
+
+    const clickNext = () => {
+        const started = Date.now();
+        const poll = () => {
+            const button = document.querySelector( NEXT_BUTTON );
+            if ( button && !button.disabled ) {
+                log( "clicking Next ›:", ( button.title || "" ).split( "\n" )[ 0 ] );
+                button.click();
+                return;
+            }
+            if ( button && !button.classList.contains( "is-searching" ) ) {
+                notify( "Saved. There is no next track on the hearthis.at page that is not on MixesDB." );
+                return;
+            }
+            const waited = Date.now() - started;
+            if ( !button && waited > BAR_TIMEOUT ) {
+                log( "no Next button of the hearthis.at Upload Helper (not in its popup?) – stop" );
+                return;
+            }
+            if ( waited > SEARCH_TIMEOUT ) {
+                notify( "Saved. Next is still looking for a track after " + SEARCH_TIMEOUT / 1000 + " s – click it yourself.", "warn" );
+                return;
+            }
+            setTimeout( poll, 100 );
+        };
+        poll();
+    };
+
+    const afterSave = ( saved ) => {
+        const age = Date.now() - saved.ts;
+        if ( !( age >= 0 && age < SAVED_MAX_AGE ) ) {
+            log( "save flag too old or broken – no Next:", JSON.stringify( saved ) );
+            return;
+        }
+        const action = mw.config.get( "wgAction" );
+        const page = mw.config.get( "wgPageName" );
+        const rev = mw.config.get( "wgCurRevisionId" );
+        if ( action !== "view" || page !== saved.page ) {
+            log( "the save did not land on the page (" + action + ", " + page + ") – no Next" );
+            return;
+        }
+        if ( !( Number.isInteger( saved.baseRev ) && rev > saved.baseRev ) ) {
+            log( "no new revision (" + saved.baseRev + " -> " + rev + ") – no Next" );
+            return;
+        }
+        log( "saved as rev " + rev + ", Next in " + NEXT_DELAY + " ms" );
+        setTimeout( () => whenFocused( clickNext ), NEXT_DELAY );
+    };
+
     const onEditPage = ( playerUrl ) => {
         const started = Date.now();
         const poll = () => {
             const button = document.querySelector( PASTE_BUTTON );
             if ( button ) {
                 log( "button found, clicking in " + PASTE_DELAY + " ms (" + playerUrl + ")" );
-                setTimeout( () => button.click(), PASTE_DELAY );
+                setTimeout( () => {
+                    watchSave( playerUrl );
+                    button.click();
+                }, PASTE_DELAY );
                 return;
             }
             if ( Date.now() - started > BUTTON_TIMEOUT ) {
@@ -229,6 +378,11 @@
         // The Paste button reads the clipboard too, which needs focus.
         whenFocused( poll );
     };
+
+    // Both at document-start: the flag and the hash are taken off before
+    // anything else can see them.
+    const saved = takeSavedFlag();
+    if ( saved ) whenReady( () => afterSave( saved ) );
 
     const pastePlayerUrl = takePasteHash();
     if ( pastePlayerUrl !== null ) {
@@ -252,6 +406,9 @@
 
 /*
  * ## Changelog
+ * 2026.12.05.3  After that automatic paste is saved: wait 1 s, then click
+ *               "Next ›" in the hearthis.at Upload Helper's popup bar. No
+ *               automatic paste on pages in Category:Fake or Category:Repeat.
  * 2026.12.05.2  A search from the hearthis.at Upload Helper (hash
  *               "#mdb-paste-player=<URL>") that lands on a mix page clicks Edit
  *               and then, 300 ms after it shows up, "Paste player URL" - if the
