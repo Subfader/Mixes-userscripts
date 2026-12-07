@@ -2,8 +2,8 @@
 // @name         MixesDB (by Subfader)
 // @namespace    https://github.com/Subfader/Mixes-userscripts
 // @author       Subfader
-// @version      2026.12.06.4
-// @description  MixesDB tweaks. Mix pages: hides the "Tracklist format" dropdown. Search results page: hides the quick links box and lets the results use the full width. A search from the hearthis.at Upload Helper that lands on a mix page opens the editor and clicks "Paste player URL" (not on Fake/Repeat pages); with the popup option "Edit directly if only 1 search result" also when the search finds exactly one mix page. After the save it waits 1 s and clicks the Upload Helper popup's "Next" (popup option "Auto go to next", on by default).
+// @version      2026.12.07.1
+// @description  MixesDB tweaks. Search results page: hides the quick links box and lets the results use the full width. A search from the hearthis.at Upload Helper that lands on a mix page opens the editor and clicks "Paste player URL" (not on Fake/Repeat pages); with the popup option "Edit directly if only 1 search result" also when the search finds exactly one mix page. After the save it waits 1 s and clicks the Upload Helper popup's "Next" (popup option "Auto go to next", on by default).
 // @homepageURL  https://www.mixesdb.com/w/Help:MixesDB_userscripts
 // @supportURL   https://discord.com/channels/1258107262833262603/1261652394799005858
 // @updateURL    https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/MixesDB/script.user.js
@@ -18,10 +18,9 @@
 
 // @match covers every wiki page (/w/*) because the search results page comes
 // in several URL shapes (/w/Special:Search?search=…, /w/index.php?search=…&title=Special:Search,
-// the same with &fulltext=1). Instead of testing the URL, the search page rules
-// are scoped to the body class MediaWiki puts on that page ("mw-special-Search"),
-// so they are inert everywhere else. Rules for elements that only exist where
-// they should be hidden anyway (the tracklist format dropdown) need no scope.
+// the same with &fulltext=1). Instead of testing the URL, every rule is scoped
+// to the body class MediaWiki puts on that page ("mw-special-Search"), so the
+// CSS is inert everywhere else.
 //
 // @run-at document-start + CSS kept inline (no script.css loaded via loadRawCss):
 // the style is in place before the page renders, so the quick links box never
@@ -37,20 +36,10 @@
      * CSS
      */
 
-    // Search page selectors are prefixed with this body class, see the
-    // comment above.
+    // Every selector is prefixed with this body class, see the comment above.
     const SEARCH_PAGE = "body.mw-special-Search";
 
     const CSS = [
-        // Mix pages: MixesDB's own "Tracklist format" dropdown next to the
-        // Tracklist heading (user request 2026-12-06). Built by the site's
-        // JS after load, so it can't flash up before this style is there.
-        // !important: the site's rule ".mixesdb-format-picker { display:
-        // inline-block }" has the same specificity and its stylesheet comes
-        // after this <style> (ours is added at document-start), so without
-        // it the site's rule would win.
-        ".mixesdb-format-picker { display: none !important; }",
-
         // Search results page: the box of quick links next to the results is
         // not needed – hiding it frees the space for the results.
         SEARCH_PAGE + " .mixesdb-search-quick-links { display: none; }",
@@ -613,6 +602,8 @@
 
 /*
  * ## Changelog
+ * 2026.12.07.1  The "Tracklist format" dropdown is no longer hidden here – that
+ *               moved to the Tracklist Cue Switcher (user request).
  * 2026.12.06.4  The Next after a save follows the new "Auto go to next" option
  *               in the Upload Helper's popup bar (on by default); ticking it
  *               on the saved page goes Next at once.

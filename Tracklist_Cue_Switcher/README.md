@@ -27,6 +27,11 @@ minutes and seconds (`[1:01:21]`) – the seconds stay.
 
 Nothing on the page is changed permanently – this is a reading aid, not an edit.
 
+### No tracklist format dropdown
+
+MixesDB's own **"Tracklist format"** dropdown next to the Tracklist heading on mix pages (start
+time format, cue sheet, original) is hidden – the cues are switched by clicking them instead.
+
 ### Converting minutes to clock times
 
 A tracklist written in plain minutes has no hour in it, so the hour is worked out from the
@@ -54,6 +59,8 @@ switching back to minutes restores exactly what TrackId.net produced.
 
 ## Known limitations
 
+- The "Tracklist format" dropdown is hidden completely, also its "Cue sheet" and "Original"
+  views; to use them, disable the script.
 - On a mix page the hour of a minutes-only cue is inferred, not known. A tracklist with large gaps
   or an inconsistent cue format can put a cue in the wrong hour – the first click always brings
   back the cue as written.

@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Tracklist Cue Switcher (by Subfader)
 // @author       Subfader
-// @version      2026.11.30.1
-// @description  Switch the cues of MixesDB tracklists between minutes and clock times by clicking a cue.
+// @version      2026.12.07.1
+// @description  Switch the cues of MixesDB tracklists between minutes and clock times by clicking a cue. Hides MixesDB's own "Tracklist format" dropdown.
 // @homepageURL  https://www.mixesdb.com/w/Help:MixesDB_userscripts
 // @supportURL   https://discord.com/channels/1258107262833262603/1293952534268084234
 // @updateURL    https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/Tracklist_Cue_Switcher/script.user.js
@@ -36,6 +36,18 @@ var cuePreferredFormatStorageKey = "mdb_tracklistCueSwitcherPreferredFormat";
 
 //loadRawCss( githubPath_raw + "shared/global.css?v-" + scriptName + "_" + cacheVersion );
 loadRawCss( githubPath_raw + scriptName + "/script.css?v-" + cacheVersion );
+
+// Hide MixesDB's own "Tracklist format" dropdown (.mixesdb-format-picker) next to the
+// Tracklist heading of mix pages (user request 2026-12-07; it was hidden by the MixesDB
+// script for one day before): switching the cue format is this script's job.
+// Inline instead of in script.css: loadRawCss() fetches script.css from GitHub after the
+// page has loaded, so the dropdown (built by the site's JS) could show for a moment first.
+// !important: the site's ".mixesdb-format-picker { display: inline-block }" has the same
+// specificity, and the site's ResourceLoader may add its stylesheets after this one.
+var formatPickerStyle = document.createElement( "style" );
+formatPickerStyle.id = "mdb-cue-switcher-hide-format-picker";
+formatPickerStyle.textContent = ".mixesdb-format-picker { display: none !important; }";
+( document.head || document.documentElement ).appendChild( formatPickerStyle );
 
 
 
@@ -685,6 +697,11 @@ d.ready(function(){ // needed for mw.config
 /* * * * * * * * * * * * * * * * * * * * * * * * * * * * *
  *
  * ## Changelog
+ *
+ * 2026.12.07.1
+ * - Hides MixesDB's own "Tracklist format" dropdown (.mixesdb-format-picker) next to the
+ *   Tracklist heading. Moved here from the MixesDB script (2026.12.06.3 - 2026.12.06.4).
+ *   Inline <style>, not script.css, so it never shows for a moment.
  *
  * 2026.11.30.1
  * - @name gets the suffix " (by Subfader)".

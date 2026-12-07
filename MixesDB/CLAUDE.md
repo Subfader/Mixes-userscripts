@@ -6,12 +6,8 @@
   inline at `document-start`. A `script.css` via `loadRawCss()` would arrive after page load and
   let the hidden box flash up / the results jump in width. Move to a `script.css` only once the
   CSS gets big, and accept the flash then (or use `@resource` + `GM_addStyle`).
-- `.mixesdb-format-picker` (2026.12.06.3, user request): the site's "Tracklist format"
-  `<select>` in `div.mw-heading2` of the Tracklist heading on mix pages, built by site JS after
-  load. Hidden site-wide without a body-class scope (the class exists nowhere else). Needs
-  `!important`: the site's `.mixesdb-format-picker { display: inline-block }` has the same
-  specificity and comes after our document-start `<style>`. Checked live 2026-12-06 (logged
-  out).
+- `.mixesdb-format-picker` was hidden here in 2026.12.06.3 and moved to the Tracklist Cue
+  Switcher in 2026.12.07.1 (user request: it belongs to the cue feature). Don't add it back here.
 - Page scoping by body class, not by URL: MediaWiki puts `mw-special-Search` (also
   `page-Special_Search`) on `<body>` of every search URL shape. Checked live 2026-12-05.
 - `.mw-search-results-info` was not on the page for a plain fulltext search

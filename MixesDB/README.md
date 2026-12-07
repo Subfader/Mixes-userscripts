@@ -2,18 +2,13 @@
 
 Tweaks for MixesDB itself.
 
-- **Runs on:** mixesdb.com/w/* – mix pages, the search results page, and mix pages and their
-  edit pages reached by a search from the [hearthis.at Upload Helper](../hearthis.at_Upload_Helper/)
+- **Runs on:** mixesdb.com/w/* – the search results page, and mix pages and their edit pages
+  reached by a search from the [hearthis.at Upload Helper](../hearthis.at_Upload_Helper/)
 - **Install:** [script.user.js](https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/MixesDB/script.user.js)
   – the paste also needs [Paste player URLs](../Paste_player_URLs/)
 - **Shared features:** none
 
 ## Features
-
-### No tracklist format dropdown
-
-The **"Tracklist format"** dropdown next to the Tracklist heading on mix pages (start time
-format, cue sheet, original) is hidden.
 
 ### Wider search results
 
@@ -56,8 +51,7 @@ Ticking it while such a search's results show opens the single result right away
 
 ## Known limitations
 
-- The quick links and the tracklist format dropdown are hidden completely; to use them, disable
-  the script.
+- The quick links are hidden completely; to use them, disable the script.
 - The paste saves the page without asking. To check first, disable the MixesDB script, or copy
   something else before the search.
 - "Exactly that title" is MediaWiki's "Go" match, which also ignores differences in upper and
