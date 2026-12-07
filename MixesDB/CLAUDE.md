@@ -8,6 +8,8 @@
   CSS gets big, and accept the flash then (or use `@resource` + `GM_addStyle`).
 - `.mixesdb-format-picker` was hidden here in 2026.12.06.3 and moved to the Tracklist Cue
   Switcher in 2026.12.07.1 (user request: it belongs to the cue feature). Don't add it back here.
+- `#mw-content-text .patrollink` (2026.12.07.2, user request) is the one rule NOT scoped by a
+  body class: it is meant for every page. Selector exactly as the user gave it.
 - Page scoping by body class, not by URL: MediaWiki puts `mw-special-Search` (also
   `page-Special_Search`) on `<body>` of every search URL shape. Checked live 2026-12-05.
 - `.mw-search-results-info` was not on the page for a plain fulltext search

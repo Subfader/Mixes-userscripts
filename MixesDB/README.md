@@ -2,13 +2,18 @@
 
 Tweaks for MixesDB itself.
 
-- **Runs on:** mixesdb.com/w/* – the search results page, and mix pages and their edit pages
+- **Runs on:** mixesdb.com/w/* – every page (patrol link), the search results page, and mix pages and their edit pages
   reached by a search from the [hearthis.at Upload Helper](../hearthis.at_Upload_Helper/)
 - **Install:** [script.user.js](https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/MixesDB/script.user.js)
   – the paste also needs [Paste player URLs](../Paste_player_URLs/)
 - **Shared features:** none
 
 ## Features
+
+### Hidden "Mark as patrolled" link
+
+The "[Mark as patrolled]" link that MediaWiki shows to patrollers under new pages and on diffs
+is hidden.
 
 ### Wider search results
 
@@ -51,6 +56,7 @@ Ticking it while such a search's results show opens the single result right away
 
 ## Known limitations
 
+- Pages can't be marked as patrolled while the script is on; to patrol, disable the script.
 - The quick links are hidden completely; to use them, disable the script.
 - The paste saves the page without asking. To check first, disable the MixesDB script, or copy
   something else before the search.
