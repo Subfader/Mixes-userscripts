@@ -43,7 +43,7 @@ Userscripts that help contributors of the mixesdb.com (MixesDB) Wiki.
   both copies would claim the edit page, and the old one still runs old merge code.
   A change to `shared/tracklist_importer/*` or `shared/global.js` now bumps the Helper's
   `?v-MixesDB_Userscripts_Helper_N` and `@version` as well, next to TrackId.net's.
-- `Paste_player_URLs/` did not come from the old repo: it was moved on 2026-11-28 from the
+- `Paste_Player_URLs/` did not come from the old repo: it was moved on 2026-11-28 from the
   private repo `Subfader/Private-userscripts`. It loads nothing from `/shared/`. See its own
   CLAUDE.md.
 - `hearthis.at_Upload_Helper/` did not come from the old repo either: it was moved on 2026-11-30

@@ -4,7 +4,7 @@ Puts player URLs from the clipboard into a page's `{{Player}}` template on Mixes
 page, with one click in the edit toolbar.
 
 - **Runs on:** mixesdb.com – edit pages (`action=edit` and `action=submit`) and the search page
-- **Install:** [script.user.js](https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/Paste_player_URLs/script.user.js)
+- **Install:** [script.user.js](https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/Paste_Player_URLs/script.user.js)
 
 ## Features
 

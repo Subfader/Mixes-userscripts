@@ -2,12 +2,12 @@
 // @name         Paste Player URLs (by Subfader)
 // @namespace    https://github.com/Subfader/Mixes-userscripts
 // @author       Subfader
-// @version      2026.12.13.1
+// @version      2026.12.13.2
 // @description  MixesDB edit page: adds a "Paste player URL" button to the edit toolbar. It reads player URLs from the clipboard, puts them into the {{Player}} template (creates the template if the page has none) and saves the page. Search pages: the edit icon of a result opens in the same tab.
 // @homepageURL  https://www.mixesdb.com/w/Help:MixesDB_userscripts
 // @supportURL   https://discord.com/channels/1258107262833262603/1261652394799005858
-// @updateURL    https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/Paste_player_URLs/script.user.js
-// @downloadURL  https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/Paste_player_URLs/script.user.js
+// @updateURL    https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/Paste_Player_URLs/script.user.js
+// @downloadURL  https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/Paste_Player_URLs/script.user.js
 // @match        https://www.mixesdb.com/w/*
 // @match        https://mixesdb.com/w/*
 // @icon         https://www.google.com/s2/favicons?sz=64&domain=mixesdb.com
@@ -618,6 +618,8 @@
 
 /*
  * ## Changelog
+ * 2026.12.13.2  Folder renamed to Paste_Player_URLs: new @updateURL/@downloadURL. Installed
+ *               copies cannot update from the old path (404); reinstall once.
  * 2026.12.13.1  @name: "Paste player URLs" -> "Paste Player URLs".
  * 2026.12.05.1  A single player's title written without a name ("|URL|same", or
  *               "|1=URL|2=same") gets the name of its new position ("|t2=same") when

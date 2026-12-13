@@ -4,6 +4,10 @@
 - Moved here on 2026-11-28 from the private repo `Subfader/Private-userscripts`
   (folder `MixesDB_Paste_Player_URLs`). The move changed `@namespace`, so Tampermonkey treats it
   as a new script; the old private copy has to be uninstalled by hand.
+- Folder renamed from `Paste_player_URLs` to `Paste_Player_URLs` on 2026-12-13 (2026.12.13.2).
+  GitHub raw paths are case-sensitive, so copies installed from the old path get a 404 on
+  update and must be reinstalled once from the new URL (same @name + @namespace, so it replaces
+  the old copy). macOS is case-insensitive: a case-only rename needs `git mv` via a temp name.
 - It has no `@require` and loads no shared file: it runs on MixesDB itself and only needs the
   page's own `mw` and jQuery. Hence no `scriptName` / `cacheVersion` block.
 - It still uses `const`/arrow functions throughout. That is fine – the "keep jQuery code" rule is

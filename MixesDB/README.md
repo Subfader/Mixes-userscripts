@@ -5,7 +5,7 @@ Tweaks for MixesDB itself.
 - **Runs on:** mixesdb.com/w/* – every page (patrol link), the search results page, and mix pages and their edit pages
   reached by a search from the [hearthis.at Upload Helper](../hearthis.at_Upload_Helper/)
 - **Install:** [script.user.js](https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/MixesDB/script.user.js)
-  – the paste also needs [Paste Player URLs](../Paste_player_URLs/)
+  – the paste also needs [Paste Player URLs](../Paste_Player_URLs/)
 - **Shared features:** none
 
 ## Features
@@ -28,7 +28,7 @@ MixesDB has a page with exactly that title, the search opens it directly – and
 carries on by itself:
 
 1. clicks **Edit**
-2. waits for the **Paste player URL** button of [Paste Player URLs](../Paste_player_URLs/), then
+2. waits for the **Paste player URL** button of [Paste Player URLs](../Paste_Player_URLs/), then
    300 ms more
 3. clicks it, which adds the URL to `{{Player}}` and saves the page
 4. 1 s after the saved page shows, clicks **Next ›** in the Upload Helper's popup bar (once it

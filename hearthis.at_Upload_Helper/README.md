@@ -8,7 +8,7 @@ defaults, the MixesDB status of every track, and a MixesDB popup to add the miss
 - **Install:** [script.user.js](https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/hearthis.at_Upload_Helper/script.user.js)
 
 Runs next to the [hearthis.at](../hearthis.at/) script; the two do not depend on each other.
-The "Add" link works best with [Paste Player URLs](../Paste_player_URLs/) installed on MixesDB.
+The "Add" link works best with [Paste Player URLs](../Paste_Player_URLs/) installed on MixesDB.
 
 ## Features
 
@@ -38,7 +38,7 @@ Below the title, the same MixesDB status pill as in the track lists: green **"Pl
 MixesDB"** or orange **"Add player URL to MixesDB"**. The "Add" link copies the player URL in its
 short form (`https://hearthis.at/<track ID>/`, not `/<user>/<track-name>/`) to the clipboard and uses MixesDB's "Go" search, so an existing page with exactly that title opens
 directly; otherwise the search results show. With the [MixesDB](../MixesDB/) and
-[Paste Player URLs](../Paste_player_URLs/) scripts installed, an exact match goes on by itself:
+[Paste Player URLs](../Paste_Player_URLs/) scripts installed, an exact match goes on by itself:
 the editor opens, the copied player URL is pasted and saved, and in the popup **Next ›** follows
 1 s later (see
 [Paste player URL on an exact search match](../MixesDB/#paste-player-url-on-an-exact-search-match)).
