@@ -1,8 +1,8 @@
 // ==UserScript==
-// @name         Paste player URLs (by Subfader)
+// @name         Paste Player URLs (by Subfader)
 // @namespace    https://github.com/Subfader/Mixes-userscripts
 // @author       Subfader
-// @version      2026.12.05.1
+// @version      2026.12.13.1
 // @description  MixesDB edit page: adds a "Paste player URL" button to the edit toolbar. It reads player URLs from the clipboard, puts them into the {{Player}} template (creates the template if the page has none) and saves the page. Search pages: the edit icon of a result opens in the same tab.
 // @homepageURL  https://www.mixesdb.com/w/Help:MixesDB_userscripts
 // @supportURL   https://discord.com/channels/1258107262833262603/1261652394799005858
@@ -463,7 +463,7 @@
 
     const notify = ( msg, type ) => {
         if ( window.mw && mw.notify ) {
-            mw.notify( msg, { title: 'Paste player URLs', type: type || 'info' } );
+            mw.notify( msg, { title: 'Paste Player URLs', type: type || 'info' } );
         } else {
             alert( msg );
         }
@@ -618,6 +618,7 @@
 
 /*
  * ## Changelog
+ * 2026.12.13.1  @name: "Paste player URLs" -> "Paste Player URLs".
  * 2026.12.05.1  A single player's title written without a name ("|URL|same", or
  *               "|1=URL|2=same") gets the name of its new position ("|t2=same") when
  *               URLs are added. Before, "same" became a broken player line of its own.

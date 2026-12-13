@@ -29,7 +29,7 @@
 // fetch the file from GitHub after page load and show both for a moment.
 //
 // @grant none: the paste part needs the page's own "mw" (mw.config, mw.notify),
-// like the Paste player URLs script.
+// like the Paste Player URLs script.
 
 (function() {
 
@@ -95,7 +95,7 @@
      * Mix page: unless it is in Category:Fake or Category:Repeat, and if the
      * clipboard holds that same player URL, click "Edit" (the hash goes
      * along). Edit page: wait for the "Paste player URL"
-     * button of the Paste player URLs script, wait 300 ms, click it. That
+     * button of the Paste Player URLs script, wait 300 ms, click it. That
      * script reads the clipboard, adds the URL to {{Player}} and saves.
      *
      * The clipboard check is why the URL travels in the hash: the Upload
@@ -108,7 +108,7 @@
      */
 
     const PASTE_HASH = "mdb-paste-player=";
-    // The tool span WikiEditor builds for the Paste player URLs script
+    // The tool span WikiEditor builds for the Paste Player URLs script
     // (BUTTON_ID "pastePlayerUrl" there); its <a> is the clickable button.
     // A programmatic click() on that <a> runs the tool's callback (checked
     // 2026-12-05 with a test tool on a live edit page).
@@ -150,7 +150,7 @@
         }
     };
 
-    // Same comparison as the Paste player URLs script (normUrl / extractUrls):
+    // Same comparison as the Paste Player URLs script (normUrl / extractUrls):
     // no protocol, no "www.", no trailing slash, lower case; trailing
     // punctuation of copied prose cut off.
     const normUrl = ( url ) => url.trim()
@@ -250,7 +250,7 @@
      *
      * Edit page: right before the Paste click, a submit listener is armed.
      * Only a submit of the edit form through "Save changes" (wpSave) within
-     * SAVE_WINDOW counts - that is the save the Paste player URLs script
+     * SAVE_WINDOW counts - that is the save the Paste Player URLs script
      * triggers with save.click(). A Paste that failed (URL already there,
      * clipboard empty) never submits, and a manual save much later is not
      * taken for ours. The submit writes a flag to sessionStorage, which
@@ -572,7 +572,7 @@
                 return;
             }
             if ( Date.now() - started > BUTTON_TIMEOUT ) {
-                notify( '"Paste player URL" button not found – is the Paste player URLs script installed?', "error" );
+                notify( '"Paste player URL" button not found – is the Paste Player URLs script installed?', "error" );
                 return;
             }
             setTimeout( poll, 100 );

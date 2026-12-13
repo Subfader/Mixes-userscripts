@@ -532,7 +532,7 @@
      * "Add player URL to MixesDB" searches the title on MixesDB (to find the
      * page the player belongs on) in a popup window (see "MixesDB popup"
      * below) and copies the player URL, so it can be pasted there with the
-     * "Paste player URLs" script.
+     * "Paste Player URLs" script.
      */
 
     const SEL_PLAYER_TITLE = '#global_content [data-trackid][data-detail] h1';
@@ -595,7 +595,7 @@
      * - MixesDB sends "X-Frame-Options: DENY" for edit, save, login and upload
      *   pages, so adding the player URL could never happen in a frame anyway.
      * A popup window is a normal top-level MixesDB page: logged in, the edit
-     * page loads, and the "Paste player URLs" script runs there.
+     * page loads, and the "Paste Player URLs" script runs there.
      * - A second "Add" click while the popup is open loads the new search in
      *   the same window (same window name) and brings it to the front.
      * - The window is polled for being closed (its own ESC, its close button),

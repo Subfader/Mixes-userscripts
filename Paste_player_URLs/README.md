@@ -1,4 +1,4 @@
-# Paste player URLs
+# Paste Player URLs
 
 Puts player URLs from the clipboard into a page's `{{Player}}` template on MixesDB and saves the
 page, with one click in the edit toolbar.

@@ -1,4 +1,4 @@
-# Paste player URLs – working notes
+# Paste Player URLs – working notes
 
 ## Origin
 - Moved here on 2026-11-28 from the private repo `Subfader/Private-userscripts`

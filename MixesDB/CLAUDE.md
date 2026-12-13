@@ -21,7 +21,7 @@
 - Contract with the hearthis.at Upload Helper: its `mixesdbUrl(title, playerUrl)` appends
   `#mdb-paste-player=<encodeURIComponent(player URL)>`. Rename the hash on BOTH sides or not at
   all. The Paste button is found as `span[rel="pastePlayerUrl"] a.oo-ui-buttonElement-button`
-  (`BUTTON_ID` in Paste player URLs) – same rule.
+  (`BUTTON_ID` in Paste Player URLs) – same rule.
 - Why a hash: after `go=Go` MediaWiki 302s to the page and nothing on it tells it came from a
   search (checked 2026-12-05: no referrer, no mw.config var, `wgRedirectedFrom` null). Only
   `redirectCount = 1`, which Special:Random and the redirect after saving give too – using it
