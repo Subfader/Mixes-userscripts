@@ -8,7 +8,7 @@ way round: **merge mode** takes a tracklist you paste in from anywhere.
 
 - **Runs on:** every site whose userscript loads it and shows the toolkit with player search –
   TrackId.net and 1001tracklists.com so far – plus mixesdb.com for the edit-form part, which the
-  [MixesDB Userscripts Helper](https://github.com/mixesdb/userscripts/tree/main/MixesDB_Userscripts_Helper/) carries as well, so merge mode
+  [MixesDB Userscripts Helper](../../MixesDB_Userscripts_Helper/) carries as well, so merge mode
   is there whether or not a player-site script is installed
 - **Install:** nothing to install – it comes with the site scripts
 - **Shared features:** part of the shared set; the site script's README says where it shows up

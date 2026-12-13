@@ -180,7 +180,7 @@ TrackId.net** has no eye and stays a plain link: submitting needs the account, s
 real tab.
 
 Only players TrackId.net can take are given a link. This was part of the
-[MixesDB Userscripts Helper](https://github.com/mixesdb/userscripts/tree/main/MixesDB_Userscripts_Helper/) until 2026-08-26; it moved here
+[MixesDB Userscripts Helper](../MixesDB_Userscripts_Helper/) until 2026-08-26; it moved here
 because the links are about TrackId.net, and it is this script a contributor installs for it.
 Switch them off with `trackIdnet_addLinks = 0` at the top of the script.
 

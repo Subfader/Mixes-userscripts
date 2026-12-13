@@ -15,7 +15,7 @@ Userscripts that help contributors of the mixesdb.com (MixesDB) Wiki.
 - Ported on 2026-11-18 from `mixesdb/userscripts` (GitHub; local checkout was
   `~/Documents/GitHub/userscripts`). Only hearthis.at, SoundCloud and TrackId.net came over,
   plus everything they load. The other scripts (Mixcloud, YouTube, RA, 1001 Tracklists, the
-  Tracklist box scripts, MixesDB Userscripts Helper, ...) stay there.
+  Tracklist box scripts, ...) stay there.
 - `Tracklist_Cue_Switcher/` was ported on 2026-11-29 the same way (folder had only held
   `script.funcs.js` for TrackId.net until then). Users with "Tracklist Cue Switcher (by MixesDB)"
   installed must uninstall it, or both run on mix pages: the second wrap is skipped (it checks
@@ -34,8 +34,15 @@ Userscripts that help contributors of the mixesdb.com (MixesDB) Wiki.
 - READMEs here still mention scripts that were not ported (e.g. "Runs on" lists in the shared
   READMEs). Those links point to `https://github.com/mixesdb/userscripts/tree/main/...` on
   purpose, so they keep working without the local folders.
-- The Page Creator and the TrackId.net merge mode still need the MixesDB Userscripts Helper on
-  mixesdb.com. It was not ported; it is installed from the old repo.
+- `MixesDB_Userscripts_Helper/` was ported on 2026-12-13 the same way. Reason: on mixesdb.com
+  edit forms nothing points at, the Tracklist Importer's merge mode belongs to the Helper
+  (`tlImporter_homeScript`), so merge fixes in `shared/tracklist_importer/merge_core.js` never
+  reached merge mode while the Helper loaded the old repo's copy. Its `toolkit/funcs.v2.js`
+  require became this repo's `toolkit/funcs.js` (the Helper calls no toolkit function; v2 only
+  differs in SoundCloud lookups). Users must uninstall "MixesDB Userscripts Helper (by MixesDB)":
+  both copies would claim the edit page, and the old one still runs old merge code.
+  A change to `shared/tracklist_importer/*` or `shared/global.js` now bumps the Helper's
+  `?v-MixesDB_Userscripts_Helper_N` and `@version` as well, next to TrackId.net's.
 - `Paste_player_URLs/` did not come from the old repo: it was moved on 2026-11-28 from the
   private repo `Subfader/Private-userscripts`. It loads nothing from `/shared/`. See its own
   CLAUDE.md.

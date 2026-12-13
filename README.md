@@ -17,6 +17,7 @@ Each folder holds one userscript and a README describing its features.
 | [Paste player URLs](Paste_player_URLs/) | [2026.12.05.1](https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/Paste_player_URLs/script.user.js) | mixesdb.com | Edit toolbar button that puts player URLs from the clipboard into `{{Player}}` and saves |
 | [hearthis.at Upload Helper](hearthis.at_Upload_Helper/) | [2026.12.06.3](https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/hearthis.at_Upload_Helper/script.user.js) | hearthis.at, mixesdb.com (popup) | Upload form defaults, MixesDB status of every track, MixesDB popup with Previous/Next to the tracks not on MixesDB and the options "Auto go to next" and "Edit directly if only 1 search result" |
 | [Tracklist Cue Switcher](Tracklist_Cue_Switcher/) | [2026.12.07.1](https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/Tracklist_Cue_Switcher/script.user.js) | mixesdb.com | Click a cue to switch the tracklist between minutes and clock times; MixesDB's own "Tracklist format" dropdown hidden |
+| [MixesDB Userscripts Helper](MixesDB_Userscripts_Helper/) | [2026.12.13.1](https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/MixesDB_Userscripts_Helper/script.user.js) | mixesdb.com | Receives what the other scripts hand over (page text, title, artwork URL), cleans cloned pages, Tracklist Importer merge mode on the edit form, Apple Podcasts/Music links |
 | [MixesDB](MixesDB/) | [2026.12.07.2](https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/MixesDB/script.user.js) | mixesdb.com | No "Mark as patrolled" link; search results without the quick links box, at full width; exact match (optionally: only 1 search result) from the hearthis.at Upload Helper: Edit + Paste player URL + save, then Next (optional; not on Fake/Repeat pages) |
 
 The Update link opens the raw script, which your userscript manager offers to install or update.
@@ -37,5 +38,5 @@ Your userscript manager treats the ones from here as different scripts, so if yo
 "(by MixesDB)" copies installed, uninstall them – otherwise both run on the same page.
 
 The Page Creator and the tracklist importer need the
-[MixesDB Userscripts Helper](https://github.com/mixesdb/userscripts/tree/main/MixesDB_Userscripts_Helper/)
-on mixesdb.com, which is installed from the official repo.
+[MixesDB Userscripts Helper](MixesDB_Userscripts_Helper/) on mixesdb.com. It is in this repo
+since 2026-12-13 – uninstall the "(by MixesDB)" copy, or both run on every MixesDB page.

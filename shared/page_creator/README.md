@@ -925,7 +925,7 @@ artwork line and tracklist included, with the edit box under it. Nothing is save
 the normal edit form, to check and submit.
 
 Filling the edit form, showing that preview and filling the upload field needs the
-[MixesDB Userscripts Helper](https://github.com/mixesdb/userscripts/tree/main/MixesDB_Userscripts_Helper/) installed as well.
+[MixesDB Userscripts Helper](../../MixesDB_Userscripts_Helper/) installed as well.
 
 ### File details dropdown next to "Create"
 

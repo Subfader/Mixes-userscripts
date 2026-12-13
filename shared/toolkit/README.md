@@ -9,7 +9,7 @@ everywhere – a script's own README says where on that site the box shows up.
   [Mixcloud](https://github.com/mixesdb/userscripts/tree/main/Mixcloud/), [YouTube](https://github.com/mixesdb/userscripts/tree/main/YouTube/), [RA](https://github.com/mixesdb/userscripts/tree/main/RA/),
   [TrackId.net](../../TrackId.net/), [1001 Tracklists](https://github.com/mixesdb/userscripts/tree/main/1001_Tracklists/),
   [hearthis.at](../../hearthis.at/), [Internet Archive](https://github.com/mixesdb/userscripts/tree/main/InternetArchive/),
-  [Player Checker](https://github.com/mixesdb/userscripts/tree/main/Player_Checker/), [MixesDB Userscripts Helper](https://github.com/mixesdb/userscripts/tree/main/MixesDB_Userscripts_Helper/)
+  [Player Checker](https://github.com/mixesdb/userscripts/tree/main/Player_Checker/), [MixesDB Userscripts Helper](../../MixesDB_Userscripts_Helper/)
 - **Install:** nothing to install – it comes with the site scripts
 - **Shared features:** [Tracklist box](../tracklist_editor/), [Page Creator](../page_creator/),
   [MixesDB modal](../mixesdb_modal/)
