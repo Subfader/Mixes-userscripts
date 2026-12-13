@@ -1361,69 +1361,178 @@ function tlImporter_mergeArrays( original_arr, candidate_arr, state ) {
         return best;
     }
 
+    // textHits
+    // Every original row the candidate's TEXT points at: steps 1 (exact norm), 2 (fuzzy) and
+    // 2b (artist and title apart), the first step with hits decides. Rows whose version
+    // CONTRADICTS the candidate's are no hits (tlImporter_versionsContradict), so a step whose
+    // hits all contradict hands over to the next one. Reads no merge state, which lets the
+    // duplicate pre-pass below run it on the whole candidate before anything is written.
+    function textHits( candidateName, candTokens ) {
+        var candNorms = tlImporter_matchNorms( candidateName ),
+            hits, c, e;
+
+        function usable( items ) {
+            return items.filter(function( item ){
+                return !tlImporter_versionsContradict( candTokens, tlImporter_versionTokens( item.trackText ) );
+            });
+        }
+
+        // 1) Exact match by normalized title. The norms stand most specific first (with the
+        //    bracket, then without it), so the first norm that has hits decides – and among
+        //    its hits pickOriginal() does, version first.
+        for (c = 0; c < candNorms.length; c++) {
+            if (originalMap.hasOwnProperty( candNorms[c] )) {
+                hits = usable( originalMap[ candNorms[c] ] );
+                if (hits.length) return hits;
+            }
+        }
+
+        // 2) Fallback to fuzzy matching – every row within the threshold is a hit, and
+        //    pickOriginal() takes the one that agrees on the version
+        var fuzzyHits = [];
+        for (c = 0; c < candNorms.length; c++) {
+            var fuzzyCandidates = getFuzzyCandidates( candNorms[c] );
+            for (e = 0; e < fuzzyCandidates.length; e++) {
+                if (isLikelySimilarText( fuzzyCandidates[e].norm, candNorms[c], tlImporter_similarityThreshold )
+                    && fuzzyHits.indexOf( fuzzyCandidates[e].item ) === -1) {
+                    fuzzyHits.push( fuzzyCandidates[e].item );
+                }
+            }
+        }
+        hits = usable( fuzzyHits );
+        if (hits.length) return hits;
+
+        // 2b) Fallback: artist and title compared APART. A page that writes the artist
+        // shorter than the candidate does ("Costigane" vs "Brendan Costigane") drags the
+        // whole-string similarity under the threshold - the missing first name is a fifth
+        // of the string - although the identical title says it is the same track, and the
+        // candidate was inserted a second time (reported: Chris Stussy, Essential Mix
+        // 2024-10-12). The title carries the match here, the artist only has to be
+        // COMPATIBLE: one credit contained in the other.
+        var candArtistNames = tlImporter_artistNames( candidateName ),
+            candTitleNorm   = tlImporter_titleNorm( candidateName ),
+            splitHits       = [];
+
+        if (candTitleNorm && candArtistNames.length) {
+            for (e = 0; e < splitList.length; e++) {
+                if (!isLikelySimilarText( splitList[e].titleNorm, candTitleNorm, tlImporter_similarityThreshold )) continue;
+                if (!tlImporter_artistNamesCompatible( splitList[e].artistNames, candArtistNames )) continue;
+
+                splitHits.push( splitList[e].item );
+            }
+        }
+
+        return usable( splitHits );
+    }
+
+    // Duplicate detections: the candidate names ONE track twice and the page lists it once.
+    // A player site detects a track again when it comes back in the mix or when a similar
+    // passage fools the fingerprint (reported: Eric Cloutier – Promomixes 008b, Globus Berlin
+    // 1998, trackid.net – "OZ Artists - As If The Living Were Moving" at [044] AND [076], the
+    // page lists it once, between Aubrey [070] and Dimbiman [079]). The walk below took the
+    // FIRST detection, and the page's row got [044] – in the middle of rows that run from
+    // [070] to [079]. Nothing in the row itself can say which detection is the right one, the
+    // ORDER can: the candidate's neighbours that point at exactly one page row are anchors,
+    // and the detection whose anchors stand in front of and behind the page row in the PAGE's
+    // order is the one the page means. The others are left out of the merge entirely – not
+    // matched, not inserted (the page has the track already) – and stay highlighted in the
+    // Candidate column as unused. A track the page itself lists twice is not touched: those
+    // detections have two rows to go to, and pickOriginal() sorts them out by order already.
+    var hitsByIndex       = {},
+        skippedDuplicates = {},
+        dupGroups         = [];
+
+    candidate_arr.forEach(function( cand, index ) {
+        if (cand.type !== "track" || !cand.trackText || tlImporter_isUnknownText( cand.trackText )) return;
+
+        hitsByIndex[index] = textHits( cand.trackText, tlImporter_versionTokens( cand.trackText ) );
+    });
+
+    // group the candidates whose ONLY hit is the same page row
+    Object.keys( hitsByIndex ).forEach(function( key ) {
+        var hits = hitsByIndex[key];
+        if (hits.length !== 1) return;
+
+        var group = dupGroups.filter(function( g ){ return g.item === hits[0]; })[0];
+        if (!group) {
+            group = { item: hits[0], indexes: [] };
+            dupGroups.push( group );
+        }
+        group.indexes.push( +key );
+    });
+
+    // orderScore
+    // How many of the candidate's nearest anchors (up to two on each side) stand on the right
+    // side of the page row: an anchor in front of the candidate must point at a row in front
+    // of it, one behind at a row behind. Two per side, so a single misdetected neighbour does
+    // not decide alone.
+    function orderScore( candidateIndex, item ) {
+        var target = original_arr.indexOf( item ),
+            score  = 0;
+
+        [ -1, 1 ].forEach(function( step ) {
+            var found = 0;
+
+            for (var k = candidateIndex + step; k >= 0 && k < candidate_arr.length && found < 2; k += step) {
+                var hits = hitsByIndex[k];
+                if (!hits || hits.length !== 1 || hits[0] === item) continue;
+
+                var anchor = original_arr.indexOf( hits[0] );
+                if (step < 0 ? anchor < target : anchor > target) score++;
+                found++;
+            }
+
+            // no anchor on this side at all: nothing contradicts the row, it counts as fitting
+            if (!found) score += 2;
+        });
+
+        return score;
+    }
+
+    dupGroups.forEach(function( group ) {
+        if (group.indexes.length < 2) return;
+
+        var bestIndex = -1, bestScore = -1;
+
+        group.indexes.forEach(function( index ) {
+            var score = orderScore( index, group.item );
+
+            // a tie keeps the earliest detection, which is what the merge did before
+            if (score > bestScore) { bestScore = score; bestIndex = index; }
+        });
+
+        group.indexes.forEach(function( index ) {
+            if (index !== bestIndex) skippedDuplicates[index] = true;
+        });
+
+        tlImporter_log( "Duplicate detection of \"" + group.item.trackText + "\": keeping candidate row " +
+                        ( bestIndex + 1 ) + " (" + ( candidate_arr[bestIndex].cue || "no cue" ) + "), skipping " +
+                        group.indexes.filter(function( i ){ return i !== bestIndex; })
+                                     .map(function( i ){ return ( i + 1 ) + " (" + ( candidate_arr[i].cue || "no cue" ) + ")"; })
+                                     .join( ", " ) );
+    });
+
     // Walk through candidate tracks
     for (var i = 0; i < candidate_arr.length; i++) {
         var cand = candidate_arr[i];
         if (cand.type !== "track" || !cand.trackText) continue;
+
+        // a duplicate detection the pre-pass above ruled out: the page has the track already
+        if (skippedDuplicates[i]) continue;
 
         var candidateName  = cand.trackText,
             candidateLabel = cand.label,
             isUnknown      = tlImporter_isUnknownText( candidateName ),
             candTokens     = [],
             origItem = null,
-            candNorms, c, e;
+            e;
 
         if (!isUnknown) {
-            candNorms  = tlImporter_matchNorms( candidateName );
             candTokens = tlImporter_versionTokens( candidateName );
 
-            // 1) Exact match by normalized title. The norms stand most specific first (with the
-            //    bracket, then without it), so the first norm that has hits decides – and among
-            //    its hits pickOriginal() does, version first.
-            for (c = 0; c < candNorms.length && !origItem; c++) {
-                if (originalMap.hasOwnProperty( candNorms[c] )) {
-                    origItem = pickOriginal( originalMap[ candNorms[c] ], candTokens );
-                }
-            }
-
-            // 2) Fallback to fuzzy matching – every row within the threshold is a hit, and
-            //    pickOriginal() takes the one that agrees on the version
-            if (!origItem) {
-                var fuzzyHits = [];
-                for (c = 0; c < candNorms.length; c++) {
-                    var fuzzyCandidates = getFuzzyCandidates( candNorms[c] );
-                    for (e = 0; e < fuzzyCandidates.length; e++) {
-                        if (isLikelySimilarText( fuzzyCandidates[e].norm, candNorms[c], tlImporter_similarityThreshold )
-                            && fuzzyHits.indexOf( fuzzyCandidates[e].item ) === -1) {
-                            fuzzyHits.push( fuzzyCandidates[e].item );
-                        }
-                    }
-                }
-                if (fuzzyHits.length) origItem = pickOriginal( fuzzyHits, candTokens );
-            }
-
-            // 2b) Fallback: artist and title compared APART. A page that writes the artist
-            // shorter than the candidate does ("Costigane" vs "Brendan Costigane") drags the
-            // whole-string similarity under the threshold - the missing first name is a fifth
-            // of the string - although the identical title says it is the same track, and the
-            // candidate was inserted a second time (reported: Chris Stussy, Essential Mix
-            // 2024-10-12). The title carries the match here, the artist only has to be
-            // COMPATIBLE: one credit contained in the other.
-            if (!origItem) {
-                var candArtistNames = tlImporter_artistNames( candidateName ),
-                    candTitleNorm   = tlImporter_titleNorm( candidateName );
-
-                if (candTitleNorm && candArtistNames.length) {
-                    var splitHits = [];
-                    for (e = 0; e < splitList.length; e++) {
-                        if (!isLikelySimilarText( splitList[e].titleNorm, candTitleNorm, tlImporter_similarityThreshold )) continue;
-                        if (!tlImporter_artistNamesCompatible( splitList[e].artistNames, candArtistNames )) continue;
-
-                        splitHits.push( splitList[e].item );
-                    }
-                    if (splitHits.length) origItem = pickOriginal( splitHits, candTokens );
-                }
-            }
+            // steps 1, 2 and 2b, already run by the duplicate pre-pass
+            var hits = hitsByIndex[i] || textHits( candidateName, candTokens );
+            if (hits.length) origItem = pickOriginal( hits, candTokens );
 
             // 2c) Fallback: the page has the two halves the OTHER WAY ROUND. A row typed off
             // what a player showed ends up as "Caprock - Majestic" where the release credits

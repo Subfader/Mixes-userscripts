@@ -121,6 +121,15 @@ the reader pastes into. Everything is in the `tlImporter_hand*` block of `funcs.
 
 ## Settled
 
+- **A candidate that detects one track twice is settled BEFORE the walk (merge_core v23).**
+  `tlImporter_mergeArrays` runs `textHits()` (steps 1, 2, 2b, no merge state) over the whole
+  candidate first, groups the rows whose ONLY hit is the same page row, and keeps the one whose
+  nearest single-hit neighbours (up to two per side) agree with the page's order; the rest go
+  into `skippedDuplicates` and the walk `continue`s past them (not matched, not inserted). Only
+  single-hit groups: a track the PAGE lists twice has two rows and `pickOriginal()` already
+  orders those. Do not fold this into the walk - by the time the second detection comes up the
+  first has written its cue, and undoing writes (text, cue, label, the next-"?" cue hand-over)
+  is what the pre-pass avoids. Case: "duplicate detection keeps the one that fits the order".
 - **An edit form nothing points at belongs to `tlImporter_homeScript`
   (`MixesDB_Userscripts_Helper`).** Since merge mode every edit form is worth owning - it gets
   the button - and there is no link and no stored block to name an owner on most of them, so the

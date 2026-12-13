@@ -21,6 +21,19 @@
 
 var tlImporterExamples_merge = [
     {
+        // A track the candidate detects TWICE and the page lists once takes the cue of the
+        // detection that fits the page's order, not of the first one (reported: Eric Cloutier
+        // – Promomixes 008b, Globus Berlin 1998, trackid.net: "OZ Artists" at [044] and [076],
+        // the page has it between [070] and [079]). The other detection is left out and stays
+        // highlighted as unused.
+        name: "duplicate detection keeps the one that fits the order",
+        original: "# A - One\n# B - Two\n# C - Three\n# D - Four\n# E - Five\n# F - Six",
+        candidate: "[000] A - One\n[010] D - Four\n[020] B - Two\n[030] C - Three\n[040] D - Four\n[050] E - Five\n[060] F - Six",
+        expect: "[000] A - One\n[020] B - Two\n[030] C - Three\n[040] D - Four\n[050] E - Five\n[060] F - Six",
+        changed: true,
+        unused: { cues: [2], texts: [2], labels: [] }
+    },
+    {
         // Labels are added to matching tracks; identical cues stay quiet.
         name: "labels enrich matching tracks",
         original: "[00] A - One\n[05] B - Two\n[10] C - Three",

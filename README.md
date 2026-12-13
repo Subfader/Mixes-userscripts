@@ -12,7 +12,7 @@ Each folder holds one userscript and a README describing its features.
 | Script | Update | Runs on | What it does |
 | --- | --- | --- | --- |
 | [SoundCloud](SoundCloud/) | [2026.11.30.1](https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/SoundCloud/script.user.js) | soundcloud.com | Page Creator, tracklist from the description, toolkit, artwork, list filters |
-| [TrackId.net](TrackId.net/) | [2026.11.30.1](https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/TrackId.net/script.user.js) | trackid.net, mixesdb.com | Tracklist in wiki syntax, Page Creator, player embed, integration marker, TID links under MixesDB players |
+| [TrackId.net](TrackId.net/) | [2026.12.13.1](https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/TrackId.net/script.user.js) | trackid.net, mixesdb.com | Tracklist in wiki syntax, Page Creator, player embed, integration marker, TID links under MixesDB players |
 | [hearthis.at](hearthis.at/) | [2026.11.30.1](https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/hearthis.at/script.user.js) | hearthis.at | Page Creator, tracklist from the description, toolkit for both player URL variants |
 | [Paste player URLs](Paste_player_URLs/) | [2026.12.05.1](https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/Paste_player_URLs/script.user.js) | mixesdb.com | Edit toolbar button that puts player URLs from the clipboard into `{{Player}}` and saves |
 | [hearthis.at Upload Helper](hearthis.at_Upload_Helper/) | [2026.12.06.3](https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/hearthis.at_Upload_Helper/script.user.js) | hearthis.at, mixesdb.com (popup) | Upload form defaults, MixesDB status of every track, MixesDB popup with Previous/Next to the tracks not on MixesDB and the options "Auto go to next" and "Edit directly if only 1 search result" |
@@ -33,11 +33,8 @@ Switcher uses it on mixesdb.com, the TrackId.net script for its **Switch cue for
 
 This repo is not a fork of the official MixesDB userscripts in
 [mixesdb/userscripts](https://github.com/mixesdb/userscripts) and is developed independently.
-It started from three scripts copied from there: "SoundCloud (by MixesDB)",
-"TrackId.net (by MixesDB)" and "hearthis.at (by MixesDB)"; "Tracklist Cue Switcher (by MixesDB)"
-followed later. Your userscript manager treats the
-ones from here as different scripts, so if you have the "(by MixesDB)" copies installed,
-uninstall them – otherwise both run on the same page.
+Your userscript manager treats the ones from here as different scripts, so if you have the
+"(by MixesDB)" copies installed, uninstall them – otherwise both run on the same page.
 
 The Page Creator and the tracklist importer need the
 [MixesDB Userscripts Helper](https://github.com/mixesdb/userscripts/tree/main/MixesDB_Userscripts_Helper/)

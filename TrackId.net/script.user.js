@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         TrackId.net (by Subfader)
 // @author       Subfader
-// @version      2026.11.30.1
+// @version      2026.12.13.1
 // @description  Change the look and behaviour of certain DJ culture related websites to help contributing to MixesDB, e.g. add copy-paste ready tracklists in wiki syntax.
 // @homepageURL  https://www.mixesdb.com/w/Help:MixesDB_userscripts
 // @supportURL   https://discord.com/channels/1258107262833262603/1261652394799005858
@@ -14,7 +14,7 @@
 // @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/mixesdb_modal/funcs.js?v-TrackId.net_4
 // @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/tracklist_editor/funcs.js?v-TrackId.net_19
 // @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/toolkit/funcs.js?v-TrackId.net_134
-// @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/tracklist_importer/merge_core.js?v-TrackId.net_22
+// @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/tracklist_importer/merge_core.js?v-TrackId.net_23
 // @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/tracklist_importer/funcs.js?v-TrackId.net_52
 // @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/page_creator/title_definitions.js?v_58
 // @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/page_creator/title_builder.js?v_92
@@ -2874,6 +2874,15 @@ function on_submitrequest() {
 
 /*
  * Changelog
+ *
+ * 2026.12.13.1
+ * Tracklist Importer merge, a track DETECTED TWICE (merge_core.js v23, reported on Eric Cloutier
+ * - Promomixes 008b, Globus Berlin 1998, trackid.net). "OZ Artists - As If The Living Were
+ * Moving" was found at [044] and [076], the page lists it once between [070] and [079], and the
+ * page row got [044] - the first detection always won. A pre-pass now groups the detections
+ * that point at the same single page row and keeps the one whose neighbouring detections
+ * (up to two on each side) stand in front of and behind that row in the page's order. The
+ * others are left out of the merge and stay highlighted as unused.
  *
  * 2026.11.30.1
  * @name gets the suffix " (by Subfader)".

@@ -113,6 +113,13 @@ that names no version matches either – one side leaves it out as often as not 
 `Original Mix`, `Extended Mix` or `Edit` name none. A track played twice takes its two page rows
 in order instead of both detections landing on the last one.
 
+A track the player site detected **twice** while the page lists it once – it came back later in
+the mix, or a similar passage fooled the detection – takes the cue of the detection that fits
+the page's order. Which one that is, the found tracks around each detection tell: the right
+one sits between the same tracks on both lists. The first detection used to win, so a track
+listed between `[070]` and `[079]` could end up with `[044]`. The other detection is left out
+and stays highlighted in the Candidate column.
+
 A page row that has artist and title **the other way round** is found as well: `Caprock -
 Majestic` on the page and `Majestic - Caprock` on the player site are one track, and until now
 the found one was written into the page a second time. The two halves are held against each
