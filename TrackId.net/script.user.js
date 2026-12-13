@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         TrackId.net (by Subfader)
 // @author       Subfader
-// @version      2026.12.13.1
+// @version      2026.12.13.2
 // @description  Change the look and behaviour of certain DJ culture related websites to help contributing to MixesDB, e.g. add copy-paste ready tracklists in wiki syntax.
 // @homepageURL  https://www.mixesdb.com/w/Help:MixesDB_userscripts
 // @supportURL   https://discord.com/channels/1258107262833262603/1261652394799005858
@@ -14,7 +14,7 @@
 // @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/mixesdb_modal/funcs.js?v-TrackId.net_4
 // @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/tracklist_editor/funcs.js?v-TrackId.net_19
 // @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/toolkit/funcs.js?v-TrackId.net_134
-// @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/tracklist_importer/merge_core.js?v-TrackId.net_23
+// @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/tracklist_importer/merge_core.js?v-TrackId.net_24
 // @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/tracklist_importer/funcs.js?v-TrackId.net_52
 // @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/page_creator/title_definitions.js?v_58
 // @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/page_creator/title_builder.js?v_92
@@ -2874,6 +2874,11 @@ function on_submitrequest() {
 
 /*
  * Changelog
+ *
+ * 2026.12.13.2
+ * merge_core.js re-required under a new URL (v24): the 2026.12.13.1 URL could have been fetched
+ * before the file was pushed, and Tampermonkey keeps that old copy under it. The console's
+ * "merge_core.js loaded" line now names the build, so the running copy can be checked.
  *
  * 2026.12.13.1
  * Tracklist Importer merge, a track DETECTED TWICE (merge_core.js v23, reported on Eric Cloutier

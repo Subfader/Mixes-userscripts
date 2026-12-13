@@ -2421,4 +2421,7 @@ function tlImporter_updateTlCategory( pageText, status ) {
     return out;
 }
 
-tlImporter_log( "merge_core.js loaded" );
+// The build stamp says WHICH copy runs. Tampermonkey keeps an @require per URL forever, so a
+// script installed before a push keeps the old file under the new ?v- URL; the console line is
+// the only way to tell from the page. Raise it with every change to this file.
+tlImporter_log( "merge_core.js loaded (build 24: duplicate detections)" );

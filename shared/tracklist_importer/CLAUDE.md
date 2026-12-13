@@ -121,6 +121,10 @@ the reader pastes into. Everything is in the `tlImporter_hand*` block of `funcs.
 
 ## Settled
 
+- **`merge_core.js` logs a build stamp** (`merge_core.js loaded (build N: ...)`). Raise N with
+  every change to the file. Tampermonkey keeps each `@require` URL's first download forever, so
+  a script updated BEFORE the push freezes the old file under the new `?v-` URL – the stamp in
+  the console is the only way to see which copy runs.
 - **A candidate that detects one track twice is settled BEFORE the walk (merge_core v23).**
   `tlImporter_mergeArrays` runs `textHits()` (steps 1, 2, 2b, no merge state) over the whole
   candidate first, groups the rows whose ONLY hit is the same page row, and keeps the one whose
