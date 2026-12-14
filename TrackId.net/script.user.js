@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         TrackId.net (by Subfader)
 // @author       Subfader
-// @version      2026.12.13.2
+// @version      2026.12.14.1
 // @description  Change the look and behaviour of certain DJ culture related websites to help contributing to MixesDB, e.g. add copy-paste ready tracklists in wiki syntax.
 // @homepageURL  https://www.mixesdb.com/w/Help:MixesDB_userscripts
 // @supportURL   https://discord.com/channels/1258107262833262603/1261652394799005858
@@ -764,6 +764,45 @@ function chunkTrackIdBatchPlayerUrls( playerUrls ) {
     };
 }
 
+// tidTableRowStatus
+// The request's status as the row's status cell shows it, or null when the row has no status
+// cell. Since ~Dec 2026 /myrequests and the other request lists have three grid columns only
+// (checkbox, play, title), so there is no status to read. The old reader called .trim() on the
+// missing aria-label, threw, and left the "MixesDB integration" cell empty.
+function tidTableRowStatus( wrapper ) {
+    var cell = wrapper.siblings("td.status");
+    if( !cell.length ) return null;
+
+    return String( cell.find("[aria-label]").first().attr("aria-label") || cell.text() ).trim();
+}
+
+// TID said "Tracklist ready", newer builds and the batch API say "Ready". A status that stays
+// unknown (no column, no API value) counts as not ready but shows "not yet" instead of the dash:
+// the marking checkbox is only offered where a status confirms the tracklist exists.
+function tidTableRowIsReady( status ) {
+    return status == "Tracklist ready" || status == "Ready";
+}
+
+// tidTableRowPlayerUrl
+// The player URL of a copied grid row. The old "AudioStreamType" column held it; since the
+// three-column layout it is the off-site link (the provider icon) in the title cell, next to the
+// on-site /audiostreams/ link. Returns "" when neither is there, so no check is sent for a row
+// without a URL.
+function tidTableRowPlayerUrl( tr ) {
+    var url = tr.find("td.AudioStreamType a[href]").first().attr("href") || "";
+
+    if( !url ) {
+        tr.find("td.title a[href]").each(function() {
+            if( /^https?:\/\//.test( this.getAttribute("href") ) && this.hostname != location.hostname ) {
+                url = this.getAttribute("href");
+                return false;
+            }
+        });
+    }
+
+    return /^https?:\/\/[^\/]+\/./.test( url ) ? url : "";
+}
+
 function renderTableTrackIdCheckResult( tidPlayerUrl, wrapper, data, waiter, options ) {
     var currentUsername = $(".user-name").text(),
         allowUserTableMarking = ["Schrute_Inc.", "Komapatient"].includes(currentUsername),
@@ -804,12 +843,17 @@ function renderTableTrackIdCheckResult( tidPlayerUrl, wrapper, data, waiter, opt
 
             wrapper.append( checkedLink );
         } else {
-            var status_td = wrapper.prev("td.status"),
-                status = $("div.MuiBox-root",status_td).attr("aria-label").trim();
+            var status = tidTableRowStatus( wrapper );
+
+            // no status column on the page (three-column lists): the batch API knows TID's
+            // status too ("trackIdStatus": "Ready")
+            if( status === null && data.mixesdbtrackid && data.mixesdbtrackid[0] && data.mixesdbtrackid[0].trackIdStatus ) {
+                status = String( data.mixesdbtrackid[0].trackIdStatus ).trim();
+            }
 
             logVar( "status", status );
 
-            if( status == "Tracklist ready" ) {
+            if( tidTableRowIsReady( status ) ) {
                 if( allowUserTableMarking ) {
                     var input = make_mdbTrackidCheck_input( tidPlayerUrl, checked_pageId, "table" );
                     wrapper.append( input );
@@ -817,7 +861,7 @@ function renderTableTrackIdCheckResult( tidPlayerUrl, wrapper, data, waiter, opt
                     wrapper.append( notYetIntegratedText );
                 }
             } else {
-                wrapper.append( dashText );
+                wrapper.append( status === null ? notYetIntegratedText : dashText );
             }
         }
     } else {
@@ -846,12 +890,11 @@ function renderTableTrackIdCheckResult( tidPlayerUrl, wrapper, data, waiter, opt
                         mdbPageId = resultsArr[0].pageid;
 
                     if( mdbPageId ) {
-                        var status_td = wrapper.prev("td.status"),
-                            status = $("div.MuiBox-root",status_td).attr("aria-label").trim();
+                        var status = tidTableRowStatus( wrapper );
 
                         logVar( "status", status );
 
-                        if( status == "Tracklist ready" ) {
+                        if( tidTableRowIsReady( status ) ) {
                             if( allowUserTableMarking ) {
                                 var input = make_mdbTrackidCheck_input( tidPlayerUrl, mdbPageId, "table" );
                                 wrapper.append( input );
@@ -859,7 +902,7 @@ function renderTableTrackIdCheckResult( tidPlayerUrl, wrapper, data, waiter, opt
                                 wrapper.append( notYetIntegratedText );
                             }
                         } else {
-                            wrapper.append( dashText );
+                            wrapper.append( status === null ? notYetIntegratedText : dashText );
                         }
                     } else {
                         wrapper.append( notYetIntegratedText );
@@ -2654,8 +2697,13 @@ function funcTidTables(jNode) {
             });
 
             // mdbTrackidCheck
-            var thisPlayerUrl = $(".AudioStreamType", thisTr).find("a").attr("href");
-            thisTr.append('<td class="mdbTrackidCheck" data-tidplayerurl="' + thisPlayerUrl + '"><waiter>…</waiter></td>');
+            var thisPlayerUrl = tidTableRowPlayerUrl( thisTr );
+            if( thisPlayerUrl ) {
+                thisTr.append( $('<td class="mdbTrackidCheck"><waiter>…</waiter></td>').attr( "data-tidplayerurl", thisPlayerUrl ) );
+            } else {
+                log( "funcTidTables: no player URL in row " + rowId + " - no MixesDB integration check." );
+                thisTr.append( '<td class="mdbTrackidCheck"><span class="tooltip-title small" title="No player URL found in this row">&ndash;</span></td>' );
+            }
         });
 
         // hide grid but keep page navigation
@@ -2874,6 +2922,15 @@ function on_submitrequest() {
 
 /*
  * Changelog
+ *
+ * 2026.12.14.1
+ * Request lists (/myrequests and the like): the "MixesDB integration" column shows results again.
+ * TID cut those grids to three columns (checkbox, play, title), so the player URL is no longer in
+ * an "AudioStreamType" column but is the provider link in the title cell, and there is no status
+ * column. Every row was queued as "undefined" and stayed on "…". tidTableRowPlayerUrl() reads the
+ * title cell's off-site link; tidTableRowStatus() no longer throws on a missing status cell, and
+ * the status then comes from the batch API's "trackIdStatus" ("Ready" counts like
+ * "Tracklist ready"). A row without a player URL gets a dash and sends no request.
  *
  * 2026.12.13.2
  * merge_core.js re-required under a new URL (v24): the 2026.12.13.1 URL could have been fetched
