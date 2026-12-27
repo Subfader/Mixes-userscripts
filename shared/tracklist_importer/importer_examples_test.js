@@ -58,8 +58,9 @@ function unusedLines( diffItems, part ) {
 console.log( "\nMerge examples\n" );
 
 for( const c of tlImporterExamples_merge ) {
-    // durationSec is the mix runtime the player site knew - only the cases that state one
-    const res = tlImporter_merge( c.original, c.candidate, { durationSec: c.durationSec } );
+    // durationSec is the mix runtime the player site knew, adds the marks of a sender that knows
+    // its own additions - only the cases that state one
+    const res = tlImporter_merge( c.original, c.candidate, { durationSec: c.durationSec, adds: c.adds } );
 
     report( res.mergedText === c.expect, c.name + " [merged text]", res.mergedText, c.expect );
     report( res.changed === c.changed, c.name + " [changed flag]", res.changed, c.changed );

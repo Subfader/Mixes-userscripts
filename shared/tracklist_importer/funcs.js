@@ -18,6 +18,9 @@
  *     (#mdbTlImporterTl=...), which no server ever sees, so its length cannot break the request
  *
  * On mixesdb.com (the edit form the link opened):
+ *   - the SubMixes app opens the same link (its green "Merge" chip) with this page's own list plus
+ *     the tracks Shazam found, and marks which rows are its own (&mdbTlImporterAdds=...): those
+ *     are written exactly where they belong instead of being matched by guess
  *   - insert: the candidate goes into the empty Tracklist section – inside <list> when it has
  *     gaps, replacing the tag when every track is numbered "# "
  *   - merge: the page's tracklist is the original, the candidate enriches it (merge_core.js),
@@ -96,8 +99,10 @@ function tlImporter_durationSec() {
 // tlImporter_mergeOptions
 // What the merge needs beyond the two texts. One builder, so the link builder, the Report and
 // the edit page cannot drift apart on it.
-function tlImporter_mergeOptions( durationSec ) {
-    return { durationSec: durationSec || 0 };
+// `adds` are the marks of a sender that knows which candidate rows are news (the SubMixes app,
+// see tlImporter_additionsFromHash) - "" for every player site, whose lists are merged by guess.
+function tlImporter_mergeOptions( durationSec, adds ) {
+    return { durationSec: durationSec || 0, adds: adds || "" };
 }
 
 // tlImporter_loadCss
@@ -936,6 +941,24 @@ function tlImporter_durationFromHash() {
     return isFinite( sec ) && sec > 0 ? sec : 0;
 }
 
+// tlImporter_additionsFromHash
+// One letter per candidate row, from a sender that read this page's own tracklist and knows what
+// it added (&mdbTlImporterAdds=ppunp, the SubMixes app's green "Merge" chip): what they mean and
+// what the merge does with them is at tlImporter_mergeAdditions() in merge_core.js. "" for every
+// other link, and for marks that do not fit the candidate.
+function tlImporter_additionsFromHash( candidate ) {
+    var m = String( location.hash || "" ).match( /[#&]mdbTlImporterAdds=([a-z]+)/ );
+
+    if( !m ) return "";
+
+    if( !tlImporter_additionsValid( candidate, m[1] ) ) {
+        log( "tlImporter: the marked additions do not fit the candidate - merging without them." );
+        return "";
+    }
+
+    return m[1];
+}
+
 // tlImporter_senderFromHash
 // The userscript that built the Insert/Merge link (&mdbTlImporterFrom=TrackId.net). "" for a
 // link from before the parameter existed - the claim then falls back to "first one here".
@@ -1309,8 +1332,14 @@ function tlImporter_reMergeRun( wrap ) {
     // Chapters on either side, exactly as everywhere else in this feature: there is no merge
     // logic for ";Name" rows yet. Said out loud rather than merged around, because the reader
     // is standing in front of both lists and the Merged box, which is where it gets done.
-    var origChapters = /^\s*;/m.test( original ),
-        candChapters = /^\s*;/m.test( candidate );
+    //
+    // Marked additions know their way around chapters. The marks hold as long as the Candidate
+    // box still has the rows they were made for: a corrected spelling is fine, an added or a
+    // struck row is not.
+    var stored = tlImporter_readStoredDiff() || {},
+        adds = stored.adds && tlImporter_additionsValid( candidate, stored.adds ) ? stored.adds : "",
+        origChapters = !adds && /^\s*;/m.test( original ),
+        candChapters = !adds && /^\s*;/m.test( candidate );
 
     if( origChapters || candChapters ) {
         tlImporter_handNote( wrap, "The " + ( origChapters ? "Original" : "Candidate" )
@@ -1320,7 +1349,7 @@ function tlImporter_reMergeRun( wrap ) {
     }
 
     var durationSec = tlImporter_editPageDurationSec( $( "#wpTextbox1" ).val() || "" ),
-        res = tlImporter_merge( original, candidate, tlImporter_mergeOptions( durationSec ) ),
+        res = tlImporter_merge( original, candidate, tlImporter_mergeOptions( durationSec, adds ) ),
         finalTl = res.mergedText,
         status = "",
         feedback = null;
@@ -1345,8 +1374,6 @@ function tlImporter_reMergeRun( wrap ) {
     // the stored block has to describe what is on screen now, or "Show changes" brings the
     // merge before this one back. Everything that is a READING of the block (mode, hand,
     // chapters) is carried over - a re-merge does not change which of them this block is.
-    var stored = tlImporter_readStoredDiff() || {};
-
     stored.items = res.diffItems;
     stored.originalItems = res.originalItems;
     stored.mergedTl = finalTl;
@@ -2503,6 +2530,8 @@ function tlImporter_renderDiffView( data ) {
                 : "The tracklist the player site found, exactly as it stands. Nothing is highlighted - no merge ran on this page." )
             : inserted
                 ? "The tracklist the player site found, exactly as it stands - the page had none, so all of it went in."
+                : data.adds
+                ? "This page's tracklist with the tracks SubMixes found (Shazam). Green parts were added by the merge, orange parts could not be placed."
                 : "The tracklist the player site found. Green parts were used by the merge, orange parts were not." )
             // named for the same reason as the Original column above: merge mode swaps this
             // column's body between the paste box and the highlighted result
@@ -2957,8 +2986,12 @@ function tlImporter_runEditPage() {
     // does get is the reason they came for: the page's tracklist and the candidate side by
     // side, to merge by hand in the Merged box and Apply from there. Stored like every other
     // review block, so it survives the form POSTs behind the wiki's own buttons.
-    var pageChapters = mode == "merge" && /^\s*;/m.test( read.tlText ),
-        candidateChapters = mode == "merge" && /^\s*;/m.test( candidate );
+    //
+    // The one exception is a candidate with marked additions: it IS this page's list plus what
+    // the sender added, so a chapter is just one more row to recognize.
+    var adds = mode == "merge" ? tlImporter_additionsFromHash( candidate ) : "",
+        pageChapters = mode == "merge" && !adds && /^\s*;/m.test( read.tlText ),
+        candidateChapters = mode == "merge" && !adds && /^\s*;/m.test( candidate );
 
     if( pageChapters || candidateChapters ) {
         log( "tlImporter: the " + ( pageChapters ? "page tracklist" : "found tracklist" ) + " has chapters - no merge, showing the original and the candidate for the hand-merge." );
@@ -3018,7 +3051,7 @@ function tlImporter_runEditPage() {
     } else {
         // The runtime, from the link or from the page itself - see tlImporter_editPageDurationSec.
         var durationSec = tlImporter_editPageDurationSec( pageText ),
-            mergeRes = tlImporter_merge( read.tlText, candidate, tlImporter_mergeOptions( durationSec ) );
+            mergeRes = tlImporter_merge( read.tlText, candidate, tlImporter_mergeOptions( durationSec, adds ) );
 
         diffItems = mergeRes.diffItems;
         originalItems = mergeRes.originalItems;
@@ -3063,6 +3096,8 @@ function tlImporter_runEditPage() {
         viewData = {
             mode: mode,
             unchanged: !changed,
+            // the marks stay with the block, so "Merge again" reads the same candidate the same way
+            adds: adds,
             items: diffItems,
             originalItems: originalItems,
             mergedTl: changed ? finalTl : read.tlText,

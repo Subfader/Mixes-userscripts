@@ -1114,6 +1114,92 @@ var tlImporterExamples_merge = [
                 "[18] Joey Beltram - Energy Flash",
         changed: true,
         unused: { cues: [], texts: [], labels: [] }
+    },
+    // Marked additions (options.adds): the SubMixes app sends the page's own list with Shazam's
+    // finds in it, one letter per row - see tlImporter_mergeAdditions in merge_core.js.
+    {
+        // u names the "?" and leaves its cue and label, n goes in front of the "..." that stays,
+        // x removes the one its finds fill up. The wiki link the app never shows in its own list
+        // is in the raw row, so the row is recognized and goes back out untouched.
+        name: "marked additions: name, insert, fill a gap",
+        original: "[00] [[Burial]] - Archangel [Hyperdub]\n[05] ? [Hyperdub]\n...\n[20] C - Three\n...\n[30] D - Four",
+        candidate: "[00] [[Burial]] - Archangel [Hyperdub]\n[05] Kode9 - Magnetic City [Hyperdub]\n[10] X - Found\n...\n[20] C - Three\n...\n[24] Y - Fills It\n[30] D - Four",
+        adds: "punppxnp",
+        expect: "[00] [[Burial]] - Archangel [Hyperdub]\n[05] Kode9 - Magnetic City [Hyperdub]\n[10] X - Found\n...\n[20] C - Three\n[24] Y - Fills It\n[30] D - Four",
+        changed: true,
+        unused: { cues: [], texts: [], labels: [] }
+    },
+    {
+        name: "marked additions: chapters stay, cues of the second part start over",
+        original: ";Part 1\n# [00] A - One\n# [10] B - Two\n\n;Part 2\n[00] ?\n[08] D - Four",
+        candidate: ";Part 1\n[00] A - One\n[10] B - Two\n;Part 2\n[00] C - Found\n[08] D - Four",
+        adds: "ppppup",
+        expect: ";Part 1\n[00] A - One\n[10] B - Two\n;Part 2\n[00] C - Found\n[08] D - Four",
+        changed: true
+    },
+    {
+        // the first cues of a list without any: the rest says "[??]", the "+ " row nothing
+        name: "marked additions: cues for a cue-less list",
+        original: "# A - One\n# B - Two\n# + Acapella\n# 808 State - Three\n# D - Four",
+        candidate: "A - One\n[12] B - Two\n+ Acapella\n808 State - Three\n[31] D - Four",
+        adds: "pcppc",
+        expect: "[00] A - One\n[12] B - Two\n+ Acapella\n[??] 808 State - Three\n[31] D - Four",
+        changed: true
+    },
+    {
+        name: "marked additions: a found cue beyond minute 99 widens the list",
+        original: "[00] ''A - One''\n[90] B - Two\n...",
+        candidate: "[00] ''A - One''\n[90] B - Two\n...\n[106] C - Found",
+        adds: "ppxn",
+        expect: "[000] ''A - One''\n[090] B - Two\n[106] C - Found",
+        changed: true
+    },
+    {
+        // hours:minutes behind the first hour: each cue keeps the shape the app chose
+        name: "marked additions: minute and h:mm cues in one list",
+        original: "[50] A - One\n...\n[58] B - Two\n[1:04] C - Three\n...",
+        candidate: "[50] A - One\n...\n[54] X - Found\n[58] B - Two\n[1:04] C - Three\n[1:15] Y - Found\n...",
+        adds: "pxnppnp",
+        expect: "[50] A - One\n[54] X - Found\n[58] B - Two\n[1:04] C - Three\n[1:15] Y - Found\n...",
+        changed: true
+    },
+    {
+        // The page moved on since the app read it: row 2 was named otherwise (the wiki wins, the
+        // find is orange), row 3 the same way, X was added by hand, Z is new in between.
+        name: "marked additions: edits made on the wiki since then win",
+        original: "[00] A - One\n[05] Somebody - Else\n[10] C - Found [Label]\n[15] X - Found Too\n[17] Z - New\n...\n[30] D - Four",
+        candidate: "[00] A - One\n[05] B - Found\n[10] C - Found\n[15] X - Found Too\n[20] Y - Last\n...\n[30] D - Four",
+        adds: "puunnpp",
+        expect: "[00] A - One\n[05] Somebody - Else\n[10] C - Found [Label]\n[15] X - Found Too\n[17] Z - New\n[20] Y - Last\n...\n[30] D - Four",
+        changed: true,
+        unused: { cues: [], texts: [ 2 ], labels: [] }
+    },
+    {
+        // the "..." only goes when everything that fills it got in
+        name: "marked additions: an unplaceable find keeps the gap",
+        original: "[00] A - One\n...\n[10] Somebody - Else\n[20] B - Two\n[30] ?",
+        candidate: "[00] A - One\n...\n[10] X - Found\n[20] B - Two\n[30] C - Three",
+        adds: "pxnpu",
+        expect: "[00] A - One\n...\n[10] Somebody - Else\n[20] B - Two\n[30] C - Three",
+        changed: true,
+        unused: { cues: [], texts: [ 3 ], labels: [] }
+    },
+    {
+        name: "marked additions: everything is on the page by now",
+        original: "[00] A - One\n[05] B - Found\n[10] C - Three",
+        candidate: "[00] A - One\n[05] B - Found\n[10] C - Three",
+        adds: "pup",
+        expect: "[00] A - One\n[05] B - Found\n[10] C - Three",
+        changed: false
+    },
+    {
+        // marks that do not fit the rows are no marks: the plain merge answers
+        name: "marked additions: wrong count falls back to the plain merge",
+        original: "[00] A - One\n[05] ?\n[10] C - Three",
+        candidate: "[00] A - One\n[05] B - Found\n[10] C - Three",
+        adds: "pu",
+        expect: "[00] A - One\n[05] B - Found\n[10] C - Three",
+        changed: true
     }
 ];
 

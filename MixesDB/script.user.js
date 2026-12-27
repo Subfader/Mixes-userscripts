@@ -2,8 +2,8 @@
 // @name         MixesDB (by Subfader)
 // @namespace    https://github.com/Subfader/Mixes-userscripts
 // @author       Subfader
-// @version      2026.12.07.2
-// @description  MixesDB tweaks. Hides the "Mark as patrolled" link. Search results page: hides the quick links box and lets the results use the full width. A search from the hearthis.at Upload Helper that lands on a mix page opens the editor and clicks "Paste player URL" (not on Fake/Repeat pages); with the popup option "Edit directly if only 1 search result" also when the search finds exactly one mix page. After the save it waits 1 s and clicks the Upload Helper popup's "Next" (popup option "Auto go to next", on by default).
+// @version      2026.12.27.3
+// @description  MixesDB tweaks. Hides the "Mark as patrolled" link. Search results page: hides the quick links box and lets the results use the full width. A search from the hearthis.at Upload Helper that lands on a mix page opens the editor and clicks "Paste player URL" (not on Fake/Repeat pages); with the popup option "Edit directly if only 1 search result" also when the search finds exactly one mix page. After the save it waits 1 s and clicks the Upload Helper popup's "Next" (popup option "Auto go to next", on by default). Tracklist Editor on edit pages: button "[mm] > [h:m:s]".
 // @homepageURL  https://www.mixesdb.com/w/Help:MixesDB_userscripts
 // @supportURL   https://discord.com/channels/1258107262833262603/1261652394799005858
 // @updateURL    https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/MixesDB/script.user.js
@@ -606,10 +606,187 @@
         }
     }
 
+    /*
+     * Tracklist Editor: "[mm] > [h:m:s]" button
+     *
+     * Turns minute cues into clock times ("[155]" -> "[2:35]"), placed right
+     * before the site's own "[h:m:s] > [m]" button (type "durToMins"). That one
+     * is NOT the way back: it reads "[2:35]" as 2 minutes 35 seconds.
+     * It changes the text right here in the browser, without the Tracklist
+     * Editor API, and touches nothing but the cues.
+     */
+
+    const DUR_TO_MINS_BUTTON = "#tlEditor-button-durToMins"; // the site's button
+    const MINS_TO_DUR_ID = "mdb-tlEditor-minsToDur";
+    const EDITOR_TIMEOUT = 20000;
+
+    const logEditor = ( ...args ) => console.log( "[MixesDB] [mm] > [h:m:s]:", ...args );
+
+    // The cue is the bracket a row starts with (after the optional "#" of the
+    // wiki list) – "[303]" at the end of a row is a label.
+    const ROW_CUE = /^([ \t]*(?:#[ \t]*)?\[)([\d?:]+)(?=\])/gm;
+
+    // Splits a cue into its parts as written, null if it is none. Same reading
+    // as the Tracklist Cue Switcher: "[NN:NN]" is minutes and seconds, "[N:NN]"
+    // is hours and minutes.
+    const parseCue = ( cue ) => {
+        let m = cue.match( /^(?=[\d?]{2,3}(?::|$))(\d*\?*)(?::([\d?]{2}))?$/ );
+        if ( m ) return { total: m[ 1 ], secs: m[ 2 ] };
+        m = cue.match( /^(\d{1,2}|\?):([\d?]{2})(?::([\d?]{2}))?$/ );
+        return m ? { hour: m[ 1 ], mins: m[ 2 ], secs: m[ 3 ] } : null;
+    };
+
+    // The hour a cue is in, null if the cue alone doesn't tell: "064" -> 1,
+    // "12?" -> 2 (120 to 129), "??" -> null (0 to 99).
+    const hourOf = ( parts ) => {
+        if ( !parts || parts.hour === "?" ) return null;
+        if ( parts.hour ) return Number( parts.hour );
+        const min = Math.floor( Number( parts.total.replace( /\?/g, "0" ) ) / 60 );
+        const max = Math.floor( Number( parts.total.replace( /\?/g, "9" ) ) / 60 );
+        return min === max ? min : null;
+    };
+
+    // One format for the whole tracklist, like in the other userscripts:
+    // - No cue has real seconds (always so when all cues are minutes): the ":00"
+    //   would say nothing, so every cue becomes H:MM ("155" -> "2:35"), also
+    //   those already written with ":00".
+    // - Else the seconds stay and the minute cues get ":00": H:MM:SS as soon as
+    //   one cue is at 60 minutes or later, MM:SS if none is.
+    // From 10 hours on the seconds stay as well: "[10:05]" would be read as
+    // 10 minutes 5 seconds.
+    // Unknown cues follow the Tracklist Cue Switcher: "12?" -> "2:0?", and "??"
+    // gets its hour from the cues around it if both are in the same one ("0:??"),
+    // else "?:??".
+    const convertCues = ( text ) => {
+        const cues = Array.from( text.matchAll( ROW_CUE ), ( match ) => parseCue( match[ 2 ] ) );
+        const hours = cues.map( hourOf );
+        const withSecs = hours.some( ( hour ) => hour >= 10 ) ||
+            cues.some( ( parts ) => parts && parts.secs && !/^(00|\?\?)$/.test( parts.secs ) );
+        const withHour = !withSecs || cues.some( ( parts, i ) => hours[ i ] > 0 ||
+            ( parts && parts.total && Number( parts.total.replace( /\?/g, "0" ) ) >= 60 ) );
+
+        const convert = ( cue, i ) => {
+            const parts = cues[ i ];
+            if ( !parts || ( withSecs && ( parts.hour || parts.secs ) ) ) return cue;
+            if ( parts.hour ) return ( hours[ i ] === null ? "?" : hours[ i ] ) + ":" + parts.mins;
+
+            const isUnknown = parts.total.includes( "?" );
+            let hour = hours[ i ];
+            let mins = "??";
+            if ( hour === null ) {
+                const known = ( h ) => h !== null;
+                const before = hours.slice( 0, i ).filter( known ).pop() || 0; // a mix starts in hour 0
+                const after = hours.slice( i + 1 ).find( known );
+                hour = before === after ? before : "?";
+            } else {
+                mins = String( Number( parts.total.replace( /\?/g, "0" ) ) % 60 ).padStart( 2, "0" );
+                if ( isUnknown ) mins = mins[ 0 ] + "?";
+            }
+            return ( withHour ? hour + ":" : "" ) + mins +
+                ( withSecs ? ":" + ( isUnknown ? "??" : "00" ) : "" );
+        };
+
+        let i = 0;
+        let count = 0;
+        const converted = text.replace( ROW_CUE, ( match, start, cue ) => {
+            const newCue = convert( cue, i++ );
+            if ( newCue !== cue ) count++;
+            return start + newCue;
+        } );
+        return { text: converted, count, format: ( withHour ? "H:" : "" ) + "MM" + ( withSecs ? ":SS" : "" ) };
+    };
+
+    const onMinsToDurClick = ( event ) => {
+        // The site binds its API call to every ".tlEditor-button" and would send
+        // this one off without a type. This listener is a capturing one, so it
+        // runs first no matter which of the two was added first.
+        event.preventDefault();
+        event.stopImmediatePropagation();
+
+        const textarea = document.querySelector( "#tlEditor-textarea" );
+        if ( !textarea ) return logEditor( "no #tlEditor-textarea – nothing to do" );
+
+        const before = textarea.value;
+        const result = convertCues( before );
+        logEditor( result.count + " cues converted to " + result.format );
+        if ( !result.count ) return;
+
+        textarea.value = result.text;
+        // Lets the site copy the change into the page's text box and resize the
+        // editor; both listen for "input", which a script's change does not fire.
+        textarea.dispatchEvent( new Event( "input", { bubbles: true } ) );
+
+        // The site's feedback box is about the text before the change. Looked up
+        // next to the textarea, because the Tracklist Importer can have a box
+        // with the same id further up.
+        const feedback = document.querySelector( "#tlEditor-textarea ~ #tlEditor-feedback" );
+        if ( feedback ) feedback.remove();
+
+        // Same as the site's own setUndo(), which is not reachable from here:
+        // its Undo button puts back whatever is in data-text.
+        const undo = document.querySelector( "#tlEditor-undo" );
+        const redo = document.querySelector( "#tlEditor-redo" );
+        if ( undo ) {
+            undo.setAttribute( "data-text", before );
+            undo.disabled = false;
+            undo.style.display = "";
+        }
+        if ( redo ) {
+            redo.setAttribute( "data-text", "" );
+            redo.disabled = true;
+        }
+
+        document.querySelectorAll( "#tlEditor-menu .active" ).forEach( ( el ) => el.classList.remove( "active" ) );
+        event.currentTarget.classList.add( "active" );
+    };
+
+    const addMinsToDurButton = ( durToMins ) => {
+        const button = document.createElement( "a" );
+        button.id = MINS_TO_DUR_ID;
+        button.className = "tlEditor-button nobr";
+        button.href = "javascript:void(0)";
+        button.target = "_top";
+        button.title = 'Switch "[mm]" or "[mmm]" to "[h:mm]", e.g. "[059]" to "[0:59]" and "[155]" to "[2:35]" (with seconds if other cues in the tracklist have them)';
+        button.textContent = "[mm] > [h:m:s]";
+        button.addEventListener( "click", onMinsToDurClick, true );
+
+        const item = document.createElement( "li" );
+        item.append( button );
+        // The space keeps the gap the site's own buttons have between them.
+        durToMins.closest( "li" ).before( item, " " );
+        logEditor( "button added" );
+    };
+
+    // The Tracklist Editor can show up after the page is parsed, hence the poll.
+    const waitForEditor = () => {
+        const started = Date.now();
+        const poll = () => {
+            const durToMins = document.querySelector( "li > " + DUR_TO_MINS_BUTTON );
+            if ( durToMins ) return addMinsToDurButton( durToMins );
+            if ( Date.now() - started > EDITOR_TIMEOUT ) {
+                return logEditor( "no " + DUR_TO_MINS_BUTTON + " on this page – button not added" );
+            }
+            setTimeout( poll, 200 );
+        };
+        poll();
+    };
+
+    if ( [ "edit", "submit" ].includes( new URLSearchParams( location.search ).get( "action" ) ) ) {
+        waitForEditor();
+    }
+
 })();
 
 /*
  * ## Changelog
+ * 2026.12.27.3  "[mm] > [h:m:s]": no seconds if they would all be 00 ("[2:35]"
+ *               instead of "[2:35:00]"); existing ":00" are removed too.
+ * 2026.12.27.2  "[mm] > [h:m:s]": one format for the whole tracklist – with a
+ *               cue at 60 minutes or later every cue gets the hour ("[0:06:00]"
+ *               instead of "[06:00]" next to "[1:04:00]"). Fully unknown cues
+ *               ("[??]", "[1??]") are converted too.
+ * 2026.12.27.1  Edit pages: button "[mm] > [h:m:s]" in the Tracklist Editor, right
+ *               before the site's "[h:m:s] > [m]".
  * 2026.12.07.2  Every page: MediaWiki's "Mark as patrolled" link
  *               (#mw-content-text .patrollink) is hidden.
  * 2026.12.07.1  The "Tracklist format" dropdown is no longer hidden here – that

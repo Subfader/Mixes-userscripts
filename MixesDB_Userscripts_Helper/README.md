@@ -71,6 +71,14 @@ The importer's other half – the **Insert**/**Merge** links that carry a trackl
 player site – belongs to the site scripts and needs one of those installed. Merge mode does not:
 this script is on every mix page anyway, which is why it carries the importer too.
 
+### Edit form: tracks found by the SubMixes app
+
+The SubMixes app's green **Merge** chip opens a mix page's edit form with the tracks and cues
+Shazam found while the mix played. This script writes them into the page's current tracklist –
+`?` rows get their name, tracks without a cue get one, new tracks go where they were heard – and
+opens **Show changes**, with the review block above the edit box. Nothing is saved for you.
+Without this script the chip opens the plain edit form.
+
 ### Edit form: AI formatting review
 
 The formatting review section is moved below the form buttons, where it does not sit between the

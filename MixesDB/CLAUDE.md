@@ -113,3 +113,30 @@
 - Tested 2026-12-06 by injecting the block on live results pages with `location.assign` stubbed:
   1 result + on -> right URL + hash; off -> nothing; 4 results -> nothing; count/list appearing
   0.6/1.0 s late -> waited and went. Not tested: the full run with the installed scripts.
+
+## Tracklist Editor button "[mm] > [h:m:s]" (2026.12.27.1 - .3)
+- Counterpart of the site's `#tlEditor-button-durToMins`, put in front of its `<li>`. The site's
+  code is the ResourceLoader module `ext.mixesdb.editor` (public via `load.php?debug=true`).
+- **The click listener must stay a capturing one with `stopImmediatePropagation()`.** The site
+  binds every `.tlEditor-button:not(.selectable)` to an API call with its `data-type` (we have
+  none), and every `.selectable` to `eval( <id> + "(el)" )`. So never give it `.selectable` either;
+  `.tlEditor-button` is needed for the look.
+- `ext.mixesdb.tracklist-editor-sync` keeps `#tlEditor-textarea` and `#wpTextbox1` in step on
+  `input`; hence the dispatched event. Undo = the text in `data-text` of `#tlEditor-undo`
+  (the site's `setUndo()` is private).
+- **One format per tracklist, no seconds that say nothing** (2026.12.27.3, user requests): no real
+  seconds in any cue -> `H:MM` for all, existing `:00` removed too; else `H:MM:SS`, or `MM:SS` if
+  no cue is at 60 minutes or later. History: .1 decided per cue (`[59:00]` next to `[1:04:00]`),
+  rejected as a poor conversion; .2 wrote `[2:35:00]`, the user wanted `[2:35]`.
+- `H:MM` is what the Cue Switcher shows for minute cues (`[059]` -> `[0:59]`), and cues are read
+  the same way: `NN:NN` = MM:SS, `N:NN` = H:MM. Hence the seconds from 10 hours on.
+- `?` cues follow the Cue Switcher's strict rule (`cueMMSS_to_HMMSS()`): the hour is taken from the
+  neighbours only if both agree, else `?`. Its code is not `@require`d: `script.funcs.js` needs
+  `pad()` from `shared/global.js`, and this script loads nothing.
+- The API's "standard" accepts `[2:35]`, `[0:??]`, `[0:3?]`, `[?:??]`. Its `durToMins` does NOT read
+  H:MM: `[2:35]` -> `[03]`, `[0:59]` -> `[00]`, and a list that is all below 1:00 loses its cues
+  (all checked 2026-12-27). Undo is the only way back to the minutes.
+- Tested 2026-12-27 logged out: the edit form's markup rebuilt on the public "View source" page
+  with the site's real modules and CSS, script file loaded into it. Not tested: the real edit form
+  while logged in.
+- Seen on the way, site bug: the API turns `''? ("Beautiful")''` into `''? ("Beautiful') '")`.

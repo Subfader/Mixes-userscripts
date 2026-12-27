@@ -182,6 +182,23 @@ was inserted it went into the wiki in a shape the wiki does not use. The same cl
 on an inserted tracklist, on anything pasted into merge mode, and once more on the Merged box
 when you press Apply.
 
+### Tracks found by the SubMixes app
+
+The green **Merge** chip in the SubMixes app opens the same edit form. Its candidate is not a
+second tracklist but the page's own, with what Shazam heard added to it, and the link says which
+rows are new. So nothing is matched by guess:
+
+- a `?` row gets the found name and keeps its cue and label
+- a track without a readable cue gets the found one
+- new tracks are inserted where the app has them; a `...` they fill up completely goes
+- every other row stays exactly as the page has it, wiki markup included (three-digit cues are
+  the exception: a find beyond minute 99 moves the whole list to them; and a long dash becomes
+  the plain hyphen, as in every merge)
+- **chaptered** pages are merged too
+- edits made on the wiki since the app read the page win: a `?` somebody named keeps that name,
+  a track somebody added is not added again. What has no place left is orange in the Candidate
+  column
+
 ### On the edit form
 
 The edit form opens with the tracklist inserted or merged, the `Tracklist:` category and the
@@ -392,7 +409,8 @@ checked instead of guessed at. Where nothing could be measured the line says so 
 ## Known limitations
 
 - Beta, on TrackId.net and 1001tracklists.com so far.
-- Chaptered tracklists (`;Name` rows) are never merged automatically, on either side: neither
+- Chaptered tracklists (`;Name` rows) are never merged automatically, on either side (the
+  SubMixes app's links are the exception, see above): neither
   into a mix page whose tracklist has chapters, nor from a found tracklist that carries them –
   merging chapters needs its own logic. The **Chaptered** link opens the review block for the
   merge by hand, and the Report link stands behind it as everywhere else.

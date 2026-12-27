@@ -2,8 +2,9 @@
 
 Tweaks for MixesDB itself.
 
-- **Runs on:** mixesdb.com/w/* – every page (patrol link), the search results page, and mix pages and their edit pages
-  reached by a search from the [hearthis.at Upload Helper](../hearthis.at_Upload_Helper/)
+- **Runs on:** mixesdb.com/w/* – every page (patrol link), the search results page, edit pages (Tracklist Editor
+  button), and mix pages and their edit pages reached by a search from the
+  [hearthis.at Upload Helper](../hearthis.at_Upload_Helper/)
 - **Install:** [script.user.js](https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/MixesDB/script.user.js)
   – the paste also needs [Paste Player URLs](../Paste_Player_URLs/)
 - **Shared features:** none
@@ -19,6 +20,29 @@ is hidden.
 
 On the search results page the box of quick links next to the results is hidden, and the
 results use the full width of the page instead of a narrow column.
+
+### Minutes to h:m:s in the Tracklist Editor
+
+On edit pages the Tracklist Editor gets a **[mm] > [h:m:s]** button, right before its own
+**[h:m:s] > [m]** button. It turns minute cues into clock times, in one format for the whole
+tracklist:
+
+| Before | After | If other cues have seconds, like `[1:04:30]` |
+| --- | --- | --- |
+| `[06]`, `[006]` | `[0:06]` | `[0:06:00]` |
+| `[155]` | `[2:35]` | `[2:35:00]` |
+| `[12?]` | `[2:0?]` | `[2:0?:??]` |
+| `[??]` | `[0:??]` or `[?:??]` | `[0:??:??]` or `[?:??:??]` |
+
+Seconds are only written when the tracklist has real ones. If all of them are `00`, they are
+removed: `[2:35:00]` becomes `[2:35]`. In a tracklist with real seconds and no cue at 60 minutes or
+later, minute cues become `[MM:SS]`.
+
+An unknown cue gets its hour from the cues around it if both are in the same hour, else the hour
+is a `?` too.
+
+Only the cues at the start of the rows change; labels like `[303]` and everything else stay as they
+are. The Tracklist Editor's **Undo** button takes it back.
 
 ### Paste player URL on an exact search match
 
@@ -58,6 +82,12 @@ Ticking it while such a search's results show opens the single result right away
 
 - Pages can't be marked as patrolled while the script is on; to patrol, disable the script.
 - The quick links are hidden completely; to use them, disable the script.
+- The Tracklist Editor's own **[h:m:s] > [m]** button reads `[2:35]` as 2 minutes 35 seconds and
+  turns it into `[03]`. To get the minutes back, use **Undo**.
+- In a tracklist with real seconds, **[mm] > [h:m:s]** leaves cues already written as `[MM:SS]` as
+  they are, also next to `[H:MM:SS]`.
+- For mixes of 10 hours or more, **[mm] > [h:m:s]** always writes the seconds, because `[10:05]`
+  would be read as 10 minutes 5 seconds.
 - The paste saves the page without asking. To check first, disable the MixesDB script, or copy
   something else before the search.
 - "Exactly that title" is MediaWiki's "Go" match, which also ignores differences in upper and
