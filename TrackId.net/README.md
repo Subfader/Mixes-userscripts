@@ -50,7 +50,8 @@ the unfiltered version is on screen.
 On audiostreams whose title reads "Subfader", tracks TrackId.net is known to detect wrong are
 replaced with the right ones in the tracklist box, cues untouched. The list is
 `subfaderTrackIds` at the top of the script, one line per track: on the left the track as the
-box shows it (without the cue), on the right what it really is.
+box shows it (without the cue), on the right what it really is – a track, or a MixesDB template
+like `{{Subfader IDs/Shake Your Body}}`.
 
 ### Style suggestions
 
@@ -206,4 +207,5 @@ preselected. An existing `Tracklist: complete` is never downgraded.
 - `trackIdnet_addLinks` and `subfaderTrackIds` live at the top of the script; what you change
   there yourself has to be set again after an update.
 - Editing the tracklist box by hand has the Tracklist Editor format it again, which may change
-  the upper/lower case of a [replaced track](#subfader-track-ids) (`T-rwrk` to `T-Rwrk`).
+  the upper/lower case of a [replaced track](#subfader-track-ids) (`T-rwrk` to `T-Rwrk`) and
+  reports a replacement template as a track without an artist. The template itself is kept.

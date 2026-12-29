@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         TrackId.net (by Subfader)
 // @author       Subfader
-// @version      2026.12.29.1
+// @version      2026.12.29.2
 // @description  Change the look and behaviour of certain DJ culture related websites to help contributing to MixesDB, e.g. add copy-paste ready tracklists in wiki syntax.
 // @homepageURL  https://www.mixesdb.com/w/Help:MixesDB_userscripts
 // @supportURL   https://discord.com/channels/1258107262833262603/1261652394799005858
@@ -161,10 +161,12 @@ const trackIdnet_addLinks = 1; // default: 1
  *
  * "wrong track" : "right track"
  * Left:  the whole track as the tracklist box shows it, without the cue
- * Right: the whole track as it should read, put into the box exactly as written here
+ * Right: the whole track as it should read, put into the box exactly as written here.
+ *        A wiki template works too, for the IDs kept in Template:Subfader IDs/... on MixesDB
  */
 const subfaderTrackIds = {
     "Delicious Inc. - Eau De Chantè (For Men) [Nar International]": "T-rwrk - Chanté [Boothølic - BH001]",
+    "Lady Aya - Shake Your Body (Joey Negro Special Dubbb)": "{{Subfader IDs/Shake Your Body}}",
 };
 
 
@@ -333,8 +335,9 @@ function mdbTid_trackIdKey( track ) {
  * Has to run on the text the TLE API ANSWERED with, not on what is sent to it:
  *   - the left side of the list is copied from the box, which is the API's spelling
  *   - the API would re-case the right side ("T-rwrk" comes back as "T-Rwrk")
- * The API's verdict stays valid: one whole track is swapped for another, so neither the number
- * of rows nor what is known about them changes.
+ *   - the API does not know templates: "{{Subfader IDs/...}}" gets a red "seems to miss the
+ *     artist name" warning, although the row is exactly what belongs on the mix page
+ * So the verdict shown is the one about the detected track. The number of rows is the same.
  */
 function mdbTid_replaceSubfaderTrackIds( tl, mixTitle ) {
     logFunc( "mdbTid_replaceSubfaderTrackIds" );
@@ -2999,6 +3002,10 @@ function on_submitrequest() {
 
 /*
  * Changelog
+ *
+ * 2026.12.29.2
+ * Subfader Track IDs: "Lady Aya - Shake Your Body (Joey Negro Special Dubbb)" is
+ * "{{Subfader IDs/Shake Your Body}}".
  *
  * 2026.12.29.1
  * New list "Subfader Track IDs" (subfaderTrackIds, top of the script): on audiostreams whose

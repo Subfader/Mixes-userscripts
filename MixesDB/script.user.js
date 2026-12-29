@@ -2,8 +2,8 @@
 // @name         MixesDB (by Subfader)
 // @namespace    https://github.com/Subfader/Mixes-userscripts
 // @author       Subfader
-// @version      2026.12.29.2
-// @description  MixesDB tweaks. Hides the "Mark as patrolled" link. Search results page: hides the quick links box and lets the results use the full width. A search from the hearthis.at Upload Helper that lands on a mix page opens the editor and clicks "Paste player URL" (not on Fake/Repeat pages); with the popup option "Edit directly if only 1 search result" also when the search finds exactly one mix page. After the save it waits 1 s and clicks the Upload Helper popup's "Next" (popup option "Auto go to next", on by default). Tracklist Editor (edit pages and standalone): button "[mm] > [h:m:s]", repairs the quotes the editor breaks in rows like ? ("Lyrics").
+// @version      2026.12.29.3
+// @description  MixesDB tweaks. Hides the "Mark as patrolled" link. Search results page: hides the quick links box and lets the results use the full width. A search from the hearthis.at Upload Helper that lands on a mix page opens the editor and clicks "Paste player URL" (not on Fake/Repeat pages); with the popup option "Edit directly if only 1 search result" also when the search finds exactly one mix page. After the save it waits 1 s and clicks the Upload Helper popup's "Next" (popup option "Auto go to next", on by default). Tracklist Editor (edit pages and standalone): button "[mm] > [h:m:s]", repairs the quotes the editor breaks in rows like ? ("Lyrics"). Tells the SubMixes app on the same Mac when a mix page was saved.
 // @homepageURL  https://www.mixesdb.com/w/Help:MixesDB_userscripts
 // @supportURL   https://discord.com/channels/1258107262833262603/1261652394799005858
 // @updateURL    https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/MixesDB/script.user.js
@@ -327,12 +327,12 @@
 
     // Read and remove at document-start, so the flag is used by exactly one
     // page load, whatever that page is. null = no flag.
-    const takeSavedFlag = () => {
+    const takeFlag = ( key ) => {
         let raw;
         try {
-            raw = sessionStorage.getItem( SAVED_KEY );
+            raw = sessionStorage.getItem( key );
             if ( raw === null ) return null;
-            sessionStorage.removeItem( SAVED_KEY );
+            sessionStorage.removeItem( key );
         } catch ( e ) {
             return null;
         }
@@ -589,10 +589,95 @@
         whenFocused( poll );
     };
 
+    /*
+     * Saved mix page -> tell the SubMixes app
+     *
+     * User request 2026-12-29: the SubMixes app shows the tracklists of mix
+     * pages and should read a page again as soon as it was saved here. The
+     * app (repo SubMixes, MixesDBSaveListener) listens on this Mac only, at
+     * 127.0.0.1. Port, path, "page" and the hash below are a contract: change
+     * them on both sides or not at all.
+     *
+     * - Why not a submixes:// link: it would put the app in front of the
+     *   browser after every save, and start it when it isn't running.
+     * - On only in browsers the app has opened a MixesDB page in: its links
+     *   end in "mdbSubMixes=1", which is remembered in localStorage. Chrome
+     *   asks once whether mixesdb.com may talk to programs on this computer,
+     *   and nobody without the app should ever see that question.
+     * - "Saved" is proven like for the paste above (see watchSave() and
+     *   afterSave()): the edit form was sent with "Save changes", and the next
+     *   page is the view of the same page with a newer revision. A flag of its
+     *   own, because the paste's flag means "go Next".
+     * - The app not running is normal: the request fails, nothing happens.
+     */
+
+    const SUBMIXES_HASH = /[#&]mdbSubMixes=1(?=&|$)/;
+    const SUBMIXES_ON_KEY = "mdbSubMixesCallback";
+    const SUBMIXES_SAVED_KEY = "mdbSubMixesSaved";
+    const SUBMIXES_URL = "http://127.0.0.1:47826/mixesdb-saved?page=";
+
+    const logSubMixes = ( ...args ) => console.log( "[MixesDB] SubMixes callback:", ...args );
+
+    const subMixesWanted = () => {
+        try {
+            if ( SUBMIXES_HASH.test( location.hash ) ) {
+                localStorage.setItem( SUBMIXES_ON_KEY, "1" );
+                // Alone in the hash it has done its job. Behind the app's "Merge" link the
+                // hash stays as it is: the Tracklist Importer still has to read it.
+                if ( location.hash === "#mdbSubMixes=1" ) {
+                    history.replaceState( history.state, "", location.pathname + location.search );
+                }
+            }
+            return localStorage.getItem( SUBMIXES_ON_KEY ) === "1";
+        } catch ( e ) {
+            return false;
+        }
+    };
+
+    const watchSaveForSubMixes = () => {
+        document.addEventListener( "submit", ( event ) => {
+            if ( !event.target || event.target.id !== "editform" ) return;
+            if ( !event.submitter || event.submitter.id !== "wpSave" ) return;
+            if ( !window.mw || !mw.config || mw.config.get( "wgNamespaceNumber" ) !== 0 ) return;
+            try {
+                sessionStorage.setItem( SUBMIXES_SAVED_KEY, JSON.stringify( {
+                    page: mw.config.get( "wgPageName" ),
+                    baseRev: mw.config.get( "wgCurRevisionId" ),
+                    ts: Date.now()
+                } ) );
+            } catch ( e ) {
+                logSubMixes( "could not write the save flag (" + e.name + ")" );
+            }
+        }, true );
+    };
+
+    const tellSubMixes = async ( saved ) => {
+        const age = Date.now() - saved.ts;
+        const rev = mw.config.get( "wgCurRevisionId" );
+        if ( !( age >= 0 && age < SAVED_MAX_AGE ) || !isMixPage() || mw.config.get( "wgPageName" ) !== saved.page
+            || !( Number.isInteger( saved.baseRev ) && rev > saved.baseRev ) ) {
+            logSubMixes( "not saved – nothing to tell:", JSON.stringify( saved ), "now rev", rev );
+            return;
+        }
+        const pageId = mw.config.get( "wgArticleId" );
+        try {
+            const answer = await ( await fetch( SUBMIXES_URL + pageId, { method: "POST" } ) ).json();
+            logSubMixes( "page " + pageId + ( answer.known ? " – the app reads it again" : " – no mix in the app is linked to it" ) );
+        } catch ( e ) {
+            logSubMixes( "app not reached (not running, or the browser does not allow it):", e.message );
+        }
+    };
+
+    if ( !IS_STANDALONE_EDITOR && subMixesWanted() ) {
+        const savedForSubMixes = takeFlag( SUBMIXES_SAVED_KEY );
+        if ( savedForSubMixes ) whenReady( () => tellSubMixes( savedForSubMixes ) );
+        watchSaveForSubMixes();
+    }
+
     // Both at document-start: the flag and the hash are taken off before
     // anything else can see them. Not in the standalone Tracklist Editor: opened
     // between a save and the saved page, it would use up the one-shot flag.
-    const saved = IS_STANDALONE_EDITOR ? null : takeSavedFlag();
+    const saved = IS_STANDALONE_EDITOR ? null : takeFlag( SAVED_KEY );
     if ( saved ) whenReady( () => afterSave( saved ) );
 
     const pastePlayerUrl = IS_STANDALONE_EDITOR ? null : takePasteHash();
@@ -931,6 +1016,9 @@
 
 /*
  * ## Changelog
+ * 2026.12.29.3  Mix pages: after a save the SubMixes app on the same Mac is told,
+ *               so it reads the page's tracklist again. Only in browsers in
+ *               which the app has opened a MixesDB page.
  * 2026.12.29.2  Also runs in the standalone Tracklist Editor
  *               (/tools/tracklist_editor/): button "[mm] > [h:m:s]". Both editors:
  *               quotes the Tracklist Editor breaks in rows like

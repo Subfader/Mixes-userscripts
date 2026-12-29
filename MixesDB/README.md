@@ -99,8 +99,19 @@ opens that page, and everything goes on as on an exact match (Edit, Paste player
 Next). The same checks apply (clipboard, Fake/Repeat). Off by default; the setting is remembered.
 Ticking it while such a search's results show opens the single result right away.
 
+### Saved pages update the SubMixes app
+
+For users of the SubMixes app on the Mac: when you save a mix page, the app reads that page's
+tracklist again right away. It stays in the background, and the mix doesn't have to be open there.
+
+It starts working once you have opened a MixesDB page from the app (**On MixesDB**, **Edit** or
+**History**) in this browser. After the first save Chrome asks once whether mixesdb.com may access
+other apps on this device: allow it. Without the app nothing is sent and nothing is asked.
+
 ## Known limitations
 
+- Only a SubMixes app running on the same Mac hears about a saved page, not one on an iPhone.
+  Safari may block the connection to the app.
 - Pages can't be marked as patrolled while the script is on; to patrol, disable the script.
 - The quick links are hidden completely; to use them, disable the script.
 - The Tracklist Editor's own **[h:m:s] > [m]** button reads `[2:35]` as 2 minutes 35 seconds and

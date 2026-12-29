@@ -150,7 +150,7 @@
   button and `showInEditor()` are here already. Everything for the Tracklist Editor runs on the edit
   form AND on `/tools/tracklist_editor/`.
 - The standalone page is no wiki page: no `mw`, own jQuery 2.1.3, same ids and markup, code in
-  `/scripts/modules/tracklist_editor.js`. `takeSavedFlag()` / `takePasteHash()` are skipped there:
+  `/scripts/modules/tracklist_editor.js`. `takeFlag()` / `takePasteHash()` are skipped there:
   the flag is one-shot and would be used up.
 - **The repair is a `dataFilter` set by `$.ajaxPrefilter` on the site's jQuery**, so the site
   itself inserts the repaired text, and Undo, selection, feedback and the sync with `#wpTextbox1`
@@ -174,3 +174,22 @@
   live standalone page; the click flow (Standard, our button, Undo, selection) on an offline mock
   with the site's standalone code and jQuery 2.1.3 / 3.7.1. Not tested: the repair on the live
   pages, and the real edit form.
+
+## Saved mix page -> SubMixes app (2026.12.29.3)
+- Contract with the SubMixes app (repo SubMixes, `MixesDBSaveListener`):
+  `POST http://127.0.0.1:47826/mixesdb-saved?page=<wgArticleId>`, answer `{"known":true|false}`. The
+  app only answers the origins `https://www.mixesdb.com` and `https://mixesdb.com`. Change port, path
+  or parameter on both sides or not at all.
+- Opt-in per browser: the app's links end in `mdbSubMixes=1` (hash), remembered in localStorage
+  `mdbSubMixesCallback`. Never send without it: Chrome shows a permission question (local network
+  access) for the first such request, and users without the app must not see it.
+- The hash is removed only when it stands alone. Behind the app's Merge link the Tracklist Importer
+  still reads the rest of it.
+- No `submixes://` link: it would put the app in front of the browser after every save.
+- Own flag `mdbSubMixesSaved`, not `mdbPastePlayerSaved`: that one is only written by the paste run
+  and means "go Next". Same proof of a save (same page, newer `wgCurRevisionId`).
+- Tested 2026-12-29 in a headless Chrome (own profile, script injected at document-start) on a live
+  mix page with a fake `#editform`: no mark -> nothing written; preview -> nothing; same revision ->
+  nothing sent; newer revision -> the app (simulator) read the page again; reload -> nothing; app
+  not running or permission missing -> one log line. Not tested: a real save, Tampermonkey,
+  Firefox, Safari.

@@ -24,11 +24,14 @@ The paths, all covered:
   needed - the memo the blur update compares against (`mdbTlboxKnown`) moves with them
 - the cue format switch (`[059]` <-> `[0:59]`): no call needed, verified against the API - it
   keeps whichever format it is given and answers both identically, rows and status included
-- the **Subfader Track IDs** (`subfaderTrackIds`, `mdbTid_replaceSubfaderTrackIds()`): no call
-  needed, one whole track is swapped for another, verified against the API - rows and status
-  stay the same. It runs AFTER the last answer on purpose: the API re-cases the replacement
-  ("T-rwrk" -> "T-Rwrk"). Applied to the box's text and to the Toggle's version alike. Entries
-  use " - " between artist and title, never an en dash: `merge_core.js` splits on " - "
+- the **Subfader Track IDs** (`subfaderTrackIds`, `mdbTid_replaceSubfaderTrackIds()`): the one
+  deliberate exception, no call is made. It runs AFTER the last answer on purpose: the API
+  re-cases a replacement ("T-rwrk" -> "T-Rwrk") and answers a template row
+  (`{{Subfader IDs/...}}`) with a red "seems to miss the artist name" warning, although that row
+  is right. The row count is the same either way. Applied to the box's text and to the Toggle's
+  version alike. Entries use " - " between artist and title, never an en dash: `merge_core.js`
+  splits on " - ". Template rows merge fine (checked against a page with `?` and one that
+  already has the template)
 
 Rendering another verdict rebuilds the feedback box's CONTENT, which takes our own rows in it
 with it, so the "? tracks removed" notice goes back afterwards - that is what
