@@ -191,6 +191,7 @@ rows are new. So nothing is matched by guess:
 - a `?` row gets the found name and keeps its cue and label
 - a found name the app sends in italics (`''Artist - Title (ID Rework)''`) keeps them
 - a track without a readable cue gets the found one
+- a cue corrected in the app ("Shift cue") replaces the page's
 - new tracks are inserted where the app has them; a `...` they fill up completely goes
 - every other line stays exactly as the page has it: versions in round brackets, `#` numbering,
   italics, long dashes, blank lines, `<list>` tags, the cues of the other tracks. Unlike every

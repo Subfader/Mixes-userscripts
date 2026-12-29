@@ -1235,6 +1235,43 @@ var tlImporterExamples_merge = [
         changed: false
     },
     {
+        // m: cues the reader corrected in the app, on a known track and on a "?"; v: the "?" gets its
+        // name as well. The rest of these lines stays, and so do the cues nobody touched.
+        name: "marked additions: corrected cues replace the page's",
+        original: "# [00] A – One (Extended)\n# [05] ''B - Two'' [Label]\n# [10] ?\n# [15] ?\n# [20] C - Three",
+        candidate: "[00] A – One (Extended)\n[06] ''B - Two'' [Label]\n[09] ?\n[17] X - Named\n[20] C - Three",
+        adds: "pmmvp",
+        expect: "# [00] A – One (Extended)\n# [06] ''B - Two'' [Label]\n# [09] ?\n# [17] X - Named\n# [20] C - Three",
+        changed: true,
+        unused: { cues: [], texts: [], labels: [] }
+    },
+    {
+        name: "marked additions: a corrected h:mm:ss cue",
+        original: "[0:58:10] A - One\n[1:04:23] B - Two",
+        candidate: "[0:58:10] A - One\n[1:03:23] B - Two",
+        adds: "pm",
+        expect: "[0:58:10] A - One\n[1:03:23] B - Two",
+        changed: true
+    },
+    {
+        // the track is gone from the page: nothing to write, the cue is orange
+        name: "marked additions: a corrected cue without its track",
+        original: "[00] A - One\n[10] Somebody - Else",
+        candidate: "[00] A - One\n[06] B - Two",
+        adds: "pm",
+        expect: "[00] A - One\n[10] Somebody - Else",
+        changed: false,
+        unused: { cues: [ 2 ], texts: [], labels: [] }
+    },
+    {
+        name: "marked additions: the cue was corrected on the page by now",
+        original: "[00] A - One\n[06] B - Two",
+        candidate: "[00] A - One\n[06] B - Two",
+        adds: "pm",
+        expect: "[00] A - One\n[06] B - Two",
+        changed: false
+    },
+    {
         // marks that do not fit the rows are no marks: the plain merge answers
         name: "marked additions: wrong count falls back to the plain merge",
         original: "[00] A - One\n[05] ?\n[10] C - Three",

@@ -37,10 +37,12 @@ mixesdb.com/w/*, where `funcs.js` reads it back.
 A third sender is not a userscript at all: the **SubMixes app** (repo SubMixes, `MixesDBMergeLink`)
 builds the same link with `mdbTlImporterFrom=MixesDB_Userscripts_Helper` and one more parameter in
 front of the candidate, `&mdbTlImporterAdds=ppunxp`: one letter per candidate row (legend at
-`tlImporter_mergeAdditions()` in `merge_core.js`). The p/u/c/x rows are the page as the app read
-it, so it is a three-way merge and skips `tlImporter_mergeArrays()` altogether. Never change the
+`tlImporter_mergeAdditions()` in `merge_core.js`). The p/u/c/m/v/x rows are the page as the app
+read it, so it is a three-way merge and skips `tlImporter_mergeArrays()` altogether. Never change the
 letters' meaning without the app: installed app versions keep sending them. Marks that do not fit
 the candidate's rows are ignored (plain merge), and so are they by older copies of this file.
+`m` / `v` (build 28, a cue the user corrected in the app) are the only letters that write over a
+cue the page already has.
 
 **A marked merge writes the news and nothing else (user rule, 2026-12-29).** Reported: the chip
 turned "(Extended)" into "[Extended]" and reformatted every chapter. The merge was innocent, the

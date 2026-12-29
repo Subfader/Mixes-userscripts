@@ -2110,10 +2110,12 @@ function tlImporter_sameTracklists( merged_arr, candidate_arr, changed, original
  *   p  the row stands on the page exactly like this (raw page text, wiki markup included)
  *   u  the page has a "?" row here, the candidate names it (and may bring a cue)
  *   c  the page has this row without a readable cue, the candidate brings one
+ *   m  the page has this row with another cue, the candidate brings the one the reader corrected
+ *   v  like u, and the cue the page has there was corrected as well
  *   n  a new row, or a new "...", the page does not have
  *   x  a "..." of the page the new rows fill up completely - it goes
  *
- * That makes it a three-way merge: the p/u/c/x rows ARE the page as the app read it, so they are
+ * That makes it a three-way merge: the p/u/c/m/v/x rows ARE the page as the app read it, so they are
  * aligned with the page as it is NOW (the edit form), and only the marked news is written. What
  * the guessing merge must not do is safe here: no page row is ever matched away or inserted
  * twice because its text carries wiki markup, and chaptered pages (";Part 1") work, because a
@@ -2121,6 +2123,8 @@ function tlImporter_sameTracklists( merged_arr, candidate_arr, changed, original
  *
  * An edit made on the wiki since the app read the page always wins: a "?" somebody named in the
  * meantime keeps that name, a cue somebody wrote stays, a find somebody added is not added twice.
+ * The exception is m/v: that cue is written over the page's, whatever it says by now - the link does
+ * not say which one the reader corrected. The app reads the page right before it opens the link.
  * What cannot be placed is left out and shown orange in the Candidate column.
  *
  * ONLY THE NEWS IS WRITTEN. Every other line goes back out character for character: "#", italics,
@@ -2201,7 +2205,7 @@ function tlImporter_additionsScore( now, cand, mark ) {
     if( now.type !== "track" ) return 0;
 
     var nowUnknown = tlImporter_isUnknownText( now.trackText ),
-        wasUnknown = mark === "u" || tlImporter_isUnknownText( cand.trackText ),
+        wasUnknown = mark === "u" || mark === "v" || tlImporter_isUnknownText( cand.trackText ),
         sameCue = tlImporter_isNumericCue( now.cue ) && String( now.cue ) === String( cand.cue || "" );
 
     if( nowUnknown && wasUnknown ) { return sameCue ? 10 : 4; }
@@ -2274,7 +2278,7 @@ function tlImporter_additionsCue( cue, now_arr, format ) {
 // back to the plain merge.
 function tlImporter_additionsValid( candidateText, marks ) {
     marks = String( marks || "" );
-    return /^[pucnx]+$/.test( marks ) && /[ucn]/.test( marks )
+    return /^[pucmvnx]+$/.test( marks ) && /[ucmvn]/.test( marks )
         && tlImporter_additionRows( candidateText ).length === marks.length;
 }
 
@@ -2307,14 +2311,19 @@ function tlImporter_mergeAdditions( originalText, candidateText, marks ) {
         cand._ti_used = { cue: false, text: false, label: false };
 
         function writeCue() {
-            if( !tlImporter_isNumericCue( cand.cue ) || tlImporter_isNumericCue( row.cue ) ) return;
-            row.cue = tlImporter_additionsCue( cand.cue, now_arr, tlImporter_additionsFormat( merged, merged.indexOf( row ), format ) );
+            var isMoved = mark === "m" || mark === "v";
+            if( !tlImporter_isNumericCue( cand.cue ) || ( tlImporter_isNumericCue( row.cue ) && !isMoved ) ) return;
+
+            var cue = tlImporter_additionsCue( cand.cue, now_arr, tlImporter_additionsFormat( merged, merged.indexOf( row ), format ) );
+            if( isMoved && tlImporter_cueToSec( cue ) === tlImporter_cueToSec( row.cue ) ) return; // corrected on the page by now
+
+            row.cue = cue;
             row._ti_written = true;
             cand._ti_used.cue = true;
             changes++;
         }
 
-        if( mark === "u" ) {
+        if( mark === "u" || mark === "v" ) {
             if( row && tlImporter_isUnknownText( row.trackText ) ) {
                 row.trackText = cand.trackText;
                 row._ti_written = true;
@@ -2334,6 +2343,11 @@ function tlImporter_mergeAdditions( originalText, candidateText, marks ) {
             }
         } else if( mark === "c" ) {
             if( row && tlImporter_additionsSameTrack( row, cand ) ) { writeCue(); }
+            else { cand._ti_use.cue = false; }
+        } else if( mark === "m" ) {
+            // a "?" may have a corrected cue, too
+            if( row && ( tlImporter_additionsSameTrack( row, cand )
+                || ( tlImporter_isUnknownText( row.trackText ) && tlImporter_isUnknownText( cand.trackText ) ) ) ) { writeCue(); }
             else { cand._ti_use.cue = false; }
         } else if( mark === "n" && cand.type === "track" ) {
             row = tlImporter_additionsInsert( merged, now_arr, taken, placed, cand_arr, i, format );
@@ -2968,4 +2982,4 @@ function tlImporter_updateTlCategory( pageText, status ) {
 // The build stamp says WHICH copy runs. Tampermonkey keeps an @require per URL forever, so a
 // script installed before a push keeps the old file under the new ?v- URL; the console line is
 // the only way to tell from the page. Raise it with every change to this file.
-tlImporter_log( "merge_core.js loaded (build 27: marked additions leave every other line as it is)" );
+tlImporter_log( "merge_core.js loaded (build 28: marked additions can move a cue)" );
