@@ -2,8 +2,8 @@
 
 Tweaks for MixesDB itself.
 
-- **Runs on:** mixesdb.com/w/* – every page (patrol link), the search results page, edit pages (Tracklist Editor
-  button), and mix pages and their edit pages reached by a search from the
+- **Runs on:** mixesdb.com/w/* – every page (patrol link), the search results page, edit pages (Tracklist Editor),
+  the [standalone Tracklist Editor](https://www.mixesdb.com/tools/tracklist_editor/), and mix pages and their edit pages reached by a search from the
   [hearthis.at Upload Helper](../hearthis.at_Upload_Helper/)
 - **Install:** [script.user.js](https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/MixesDB/script.user.js)
   – the paste also needs [Paste Player URLs](../Paste_Player_URLs/)
@@ -23,7 +23,7 @@ results use the full width of the page instead of a narrow column.
 
 ### Minutes to h:m:s in the Tracklist Editor
 
-On edit pages the Tracklist Editor gets a **[mm] > [h:m:s]** button, right before its own
+On edit pages and standalone, the Tracklist Editor gets a **[mm] > [h:m:s]** button, right before its own
 **[h:m:s] > [m]** button. It turns minute cues into clock times, in one format for the whole
 tracklist:
 
@@ -43,6 +43,27 @@ is a `?` too.
 
 Only the cues at the start of the rows change; labels like `[303]` and everything else stay as they
 are. The Tracklist Editor's **Undo** button takes it back.
+
+After the click the whole tracklist is selected, ready to copy – also when there was nothing to
+convert.
+
+### Repaired quotes in the Tracklist Editor
+
+The Tracklist Editor breaks the quotes of unknown tracks with something quoted in brackets. On edit
+pages and standalone, every result is checked and repaired before it shows up, whichever button
+was used:
+
+| | |
+| --- | --- |
+| Your row | `''? ("Beautiful") [Label]''` |
+| Tracklist Editor alone | `''? ("Beautiful') [Label] '")` |
+| With this script | `''? ("Beautiful") [Label]''` |
+
+Rows that were saved broken are repaired too: run **Standard** on them.
+
+Quotes in the titles of normal tracks still become single ones, as the Tracklist Editor wants them:
+`Track ("Beautiful" Mix)` to `Track ('Beautiful' Mix)`. Only a row in italics that would end in
+three single quotes keeps its double ones, because three mean bold: `''Artist - "Track"''`.
 
 ### Paste player URL on an exact search match
 
@@ -86,6 +107,8 @@ Ticking it while such a search's results show opens the single result right away
   turns it into `[03]`. To get the minutes back, use **Undo**.
 - In a tracklist with real seconds, **[mm] > [h:m:s]** leaves cues already written as `[MM:SS]` as
   they are, also next to `[H:MM:SS]`.
+- The quote repair changes nothing else, so the Tracklist Editor still capitalizes such rows.
+- In a row that was saved broken with several quoted parts, some quotes can stay single.
 - For mixes of 10 hours or more, **[mm] > [h:m:s]** always writes the seconds, because `[10:05]`
   would be read as 10 minutes 5 seconds.
 - The paste saves the page without asking. To check first, disable the MixesDB script, or copy

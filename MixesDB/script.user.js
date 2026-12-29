@@ -2,14 +2,16 @@
 // @name         MixesDB (by Subfader)
 // @namespace    https://github.com/Subfader/Mixes-userscripts
 // @author       Subfader
-// @version      2026.12.27.3
-// @description  MixesDB tweaks. Hides the "Mark as patrolled" link. Search results page: hides the quick links box and lets the results use the full width. A search from the hearthis.at Upload Helper that lands on a mix page opens the editor and clicks "Paste player URL" (not on Fake/Repeat pages); with the popup option "Edit directly if only 1 search result" also when the search finds exactly one mix page. After the save it waits 1 s and clicks the Upload Helper popup's "Next" (popup option "Auto go to next", on by default). Tracklist Editor on edit pages: button "[mm] > [h:m:s]".
+// @version      2026.12.29.2
+// @description  MixesDB tweaks. Hides the "Mark as patrolled" link. Search results page: hides the quick links box and lets the results use the full width. A search from the hearthis.at Upload Helper that lands on a mix page opens the editor and clicks "Paste player URL" (not on Fake/Repeat pages); with the popup option "Edit directly if only 1 search result" also when the search finds exactly one mix page. After the save it waits 1 s and clicks the Upload Helper popup's "Next" (popup option "Auto go to next", on by default). Tracklist Editor (edit pages and standalone): button "[mm] > [h:m:s]", repairs the quotes the editor breaks in rows like ? ("Lyrics").
 // @homepageURL  https://www.mixesdb.com/w/Help:MixesDB_userscripts
 // @supportURL   https://discord.com/channels/1258107262833262603/1261652394799005858
 // @updateURL    https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/MixesDB/script.user.js
 // @downloadURL  https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/MixesDB/script.user.js
 // @match        https://www.mixesdb.com/w/*
 // @match        https://mixesdb.com/w/*
+// @match        https://www.mixesdb.com/tools/tracklist_editor/*
+// @match        https://mixesdb.com/tools/tracklist_editor/*
 // @icon         https://www.google.com/s2/favicons?sz=64&domain=mixesdb.com
 // @noframes
 // @grant        none
@@ -22,6 +24,9 @@
 // is scoped to the body class MediaWiki puts on that page ("mw-special-Search"),
 // so it is inert everywhere else. Rules meant for every page (the patrol link)
 // have no such prefix.
+//
+// The standalone Tracklist Editor (/tools/tracklist_editor/) is not a wiki page:
+// no "mw", none of the classes above. Only the Tracklist Editor parts run there.
 //
 // @run-at document-start + CSS kept inline (no script.css loaded via loadRawCss):
 // the style is in place before the page renders, so the quick links box never
@@ -68,6 +73,9 @@
     style.id = "mdb-mixesdb-css";
     style.textContent = CSS;
     ( document.head || document.documentElement ).appendChild( style );
+
+    // The standalone Tracklist Editor, the only page we run on that is no wiki page.
+    const IS_STANDALONE_EDITOR = location.pathname.startsWith( "/tools/tracklist_editor" );
 
 
     /*
@@ -582,11 +590,12 @@
     };
 
     // Both at document-start: the flag and the hash are taken off before
-    // anything else can see them.
-    const saved = takeSavedFlag();
+    // anything else can see them. Not in the standalone Tracklist Editor: opened
+    // between a save and the saved page, it would use up the one-shot flag.
+    const saved = IS_STANDALONE_EDITOR ? null : takeSavedFlag();
     if ( saved ) whenReady( () => afterSave( saved ) );
 
-    const pastePlayerUrl = takePasteHash();
+    const pastePlayerUrl = IS_STANDALONE_EDITOR ? null : takePasteHash();
     if ( pastePlayerUrl !== null ) {
         if ( !isHttpUrl( pastePlayerUrl ) ) {
             log( "hash holds no valid URL – ignored:", JSON.stringify( pastePlayerUrl ) );
@@ -696,22 +705,22 @@
         return { text: converted, count, format: ( withHour ? "H:" : "" ) + "MM" + ( withSecs ? ":SS" : "" ) };
     };
 
-    const onMinsToDurClick = ( event ) => {
-        // The site binds its API call to every ".tlEditor-button" and would send
-        // this one off without a type. This listener is a capturing one, so it
-        // runs first no matter which of the two was added first.
-        event.preventDefault();
-        event.stopImmediatePropagation();
+    // Selects the whole tracklist, ready to copy. The site's own buttons end the
+    // same way. The focus is needed for Cmd+C to reach the textarea (the click
+    // left it on the button); preventScroll keeps the page where it is.
+    const selectEditorText = ( textarea ) => {
+        textarea.focus( { preventScroll: true } );
+        textarea.select();
+        logEditor( "selected " + ( textarea.selectionEnd - textarea.selectionStart ) +
+            " of " + textarea.value.length + " characters" );
+    };
 
-        const textarea = document.querySelector( "#tlEditor-textarea" );
-        if ( !textarea ) return logEditor( "no #tlEditor-textarea – nothing to do" );
-
+    // Puts a button's finished text into the editor. Every button we add to the
+    // Tracklist Editor has to end here, so Undo, the feedback box, the active
+    // button and the selection work the same for all of them.
+    const showInEditor = ( button, textarea, text ) => {
         const before = textarea.value;
-        const result = convertCues( before );
-        logEditor( result.count + " cues converted to " + result.format );
-        if ( !result.count ) return;
-
-        textarea.value = result.text;
+        textarea.value = text;
         // Lets the site copy the change into the page's text box and resize the
         // editor; both listen for "input", which a script's change does not fire.
         textarea.dispatchEvent( new Event( "input", { bubbles: true } ) );
@@ -737,7 +746,29 @@
         }
 
         document.querySelectorAll( "#tlEditor-menu .active" ).forEach( ( el ) => el.classList.remove( "active" ) );
-        event.currentTarget.classList.add( "active" );
+        button.classList.add( "active" );
+
+        // Last, because setting the text above drops any selection.
+        selectEditorText( textarea );
+    };
+
+    const onMinsToDurClick = ( event ) => {
+        // The site binds its API call to every ".tlEditor-button" and would send
+        // this one off without a type. This listener is a capturing one, so it
+        // runs first no matter which of the two was added first.
+        event.preventDefault();
+        event.stopImmediatePropagation();
+
+        const textarea = document.querySelector( "#tlEditor-textarea" );
+        if ( !textarea ) return logEditor( "no #tlEditor-textarea – nothing to do" );
+
+        const result = convertCues( textarea.value );
+        logEditor( result.count + " cues converted to " + result.format );
+        // Nothing to convert: the text is already the finished one. It is only
+        // selected, so Undo keeps the step before.
+        if ( !result.count ) return selectEditorText( textarea );
+
+        showInEditor( event.currentTarget, textarea, result.text );
     };
 
     const addMinsToDurButton = ( durToMins ) => {
@@ -757,28 +788,154 @@
         logEditor( "button added" );
     };
 
-    // The Tracklist Editor can show up after the page is parsed, hence the poll.
-    const waitForEditor = () => {
+    /*
+     * Tracklist Editor: repair what its API breaks
+     *
+     * Every answer of the Tracklist Editor API passes through here before the
+     * site puts it into the editor, whatever button asked for it. So Undo, the
+     * selection and the copy in the page's text box work as always.
+     *
+     * Known bug, quotes (checked 2026-12-29). In a row like
+     *     ''? ("Beautiful") [Label]''
+     * the API turns every " into ' and then turns the outer pair back. For the
+     * closing one it takes the last ' of the row, which belongs to the closing
+     * '' (italics), and drops what it doesn't expect there:
+     *     ''? ("Beautiful') [Label] '")
+     * Other rows only keep the ' ("? ('Beautiful') [Label]"), and in italics
+     * that can end in three of them in a row, which is wiki code for bold.
+     * In normal tracks " to ' is the API's wanted style and stays:
+     *     Artist - Track ('Beautiful' Mix)
+     *
+     * The quotes come from the row as it was sent, everything else from the
+     * answer. Without such a row (sent broken already, or the API changed its
+     * words) the known pattern is undone.
+     */
+
+    const EDITOR_API = "/tools/api/api.php";
+    // "# [1:39] " in front of a track.
+    const ROW_PREFIX = /^\s*(?:#\s*)?(?:\[[\d?:]+\]\s*)?/;
+    // What the API makes of the '' at the end of a row (it can add '' behind it).
+    const BROKEN_END = / '"\)(?:'')?$/;
+    // An unknown track with something in brackets, also "Artist - ? (".
+    const UNKNOWN_TRACK = /(?:^|\s)\? ?\(/;
+    const QUOTES = /["'“”„‘’‚´`]/;
+    const QUOTES_AND_SPACES = /[\s"'“”„‘’‚´`]+/g;
+
+    const logRepair = ( ...args ) => console.log( "[MixesDB] Tracklist Editor repair:", ...args );
+
+    // Splits a row into prefix, italics and track. "letters" is the track without
+    // quotes and spaces, "gaps" are the quotes and spaces around each letter.
+    const readRow = ( row ) => {
+        const prefix = row.match( ROW_PREFIX )[ 0 ];
+        let track = row.slice( prefix.length ).trimEnd();
+        const isBroken = BROKEN_END.test( track );
+        if ( isBroken ) track = track.replace( BROKEN_END, "" ).replace( /^''/, "" );
+        const italics = track.match( /^''(.+)''$/ );
+        if ( italics ) track = italics[ 1 ];
+        const letters = Array.from( track.replace( QUOTES_AND_SPACES, "" ) );
+        return {
+            row, prefix, track, isBroken, letters,
+            isItalic: isBroken || !!italics,
+            gaps: track.split( /[^\s"'“”„‘’‚´`]/u ),
+            key: letters.join( "" ).toLowerCase()
+        };
+    };
+
+    // The answer's track with the quotes of the sent one. Quotes only the answer
+    // has are kept, they are spelling fixes ("Dont" to "Don't").
+    const withSentQuotes = ( answer, sent ) => answer.gaps.map( ( gap, i ) => {
+        const sentGap = sent.gaps[ i ];
+        const newGap = QUOTES.test( sentGap )
+            ? sentGap.replace( /[“”„]/g, '"' ).replace( /[‘’‚´`]/g, "'" ).replace( /\s+/g, " " )
+            : gap;
+        return newGap + ( answer.letters[ i ] || "" );
+    } ).join( "" );
+
+    // ? ('Beautiful') -> ? ("Beautiful"), whatever mix of quotes is around it.
+    const quoteUnknown = ( track ) =>
+        track.replace( /((?:^|\s)\? ?\()["']((?:[^()]|\([^()]*\))+?)["']\)/g, '$1"$2")' );
+
+    const repairRow = ( row, sentRows ) => {
+        const answer = readRow( row );
+        const match = sentRows.get( answer.key );
+        const sent = match && match.letters.length === answer.letters.length ? match : null;
+        const isNewBold = !!sent && row.includes( "'''" ) && !sent.row.includes( "'''" );
+        const isUnknown = UNKNOWN_TRACK.test( answer.track );
+        if ( !answer.isBroken && !isUnknown && !isNewBold ) return row;
+
+        let track = sent ? withSentQuotes( answer, sent ) : answer.track;
+        if ( isUnknown ) track = quoteUnknown( track );
+        if ( !answer.isBroken && track === answer.track ) return row;
+
+        const italics = answer.isItalic || ( sent && sent.isItalic ) ? "''" : "";
+        return answer.prefix + italics + track + italics;
+    };
+
+    // By content, not by row number: "Flip order" and others move rows.
+    const repairAnswer = ( text, sentText ) => {
+        const sentRows = new Map();
+        sentText.split( "\n" ).map( readRow ).forEach( ( sent ) => {
+            if ( sent.key && !sent.isBroken && !sentRows.has( sent.key ) ) sentRows.set( sent.key, sent );
+        } );
+        return text.split( "\n" ).map( ( row ) => {
+            const repaired = repairRow( row, sentRows );
+            if ( repaired !== row ) logRepair( row, "->", repaired );
+            return repaired;
+        } ).join( "\n" );
+    };
+
+    // dataFilter gets the raw answer before the site's own code sees it. An answer
+    // we can't read goes on unchanged.
+    const hookEditorApi = ( $ ) => {
+        $.ajaxPrefilter( ( options, original ) => {
+            const data = original.data;
+            if ( !data || data.query !== "tracklistEditor" || !String( options.url ).includes( EDITOR_API ) ) return;
+            options.dataFilter = ( raw ) => {
+                try {
+                    const answer = JSON.parse( raw );
+                    if ( !answer || !answer.text ) return raw;
+                    const text = repairAnswer( answer.text, String( data.text || "" ) );
+                    if ( text === answer.text ) return raw;
+                    answer.text = text;
+                    return JSON.stringify( answer );
+                } catch ( e ) {
+                    logRepair( "answer left as it is:", e );
+                    return raw;
+                }
+            };
+        } );
+        logRepair( "active" );
+    };
+
+    // The Tracklist Editor and the site's jQuery can show up after the page is
+    // parsed, hence the poll.
+    const waitFor = ( find, then, missing ) => {
         const started = Date.now();
         const poll = () => {
-            const durToMins = document.querySelector( "li > " + DUR_TO_MINS_BUTTON );
-            if ( durToMins ) return addMinsToDurButton( durToMins );
-            if ( Date.now() - started > EDITOR_TIMEOUT ) {
-                return logEditor( "no " + DUR_TO_MINS_BUTTON + " on this page – button not added" );
-            }
+            const found = find();
+            if ( found ) return then( found );
+            if ( Date.now() - started > EDITOR_TIMEOUT ) return logEditor( missing );
             setTimeout( poll, 200 );
         };
         poll();
     };
 
-    if ( [ "edit", "submit" ].includes( new URLSearchParams( location.search ).get( "action" ) ) ) {
-        waitForEditor();
+    if ( IS_STANDALONE_EDITOR || [ "edit", "submit" ].includes( new URLSearchParams( location.search ).get( "action" ) ) ) {
+        waitFor( () => document.querySelector( "li > " + DUR_TO_MINS_BUTTON ), addMinsToDurButton,
+            "no " + DUR_TO_MINS_BUTTON + " on this page – button not added" );
+        waitFor( () => window.jQuery && window.jQuery.ajaxPrefilter && window.jQuery, hookEditorApi,
+            "no jQuery on this page – the editor's quotes are not repaired" );
     }
 
 })();
 
 /*
  * ## Changelog
+ * 2026.12.29.2  Also runs in the standalone Tracklist Editor
+ *               (/tools/tracklist_editor/): button "[mm] > [h:m:s]". Both editors:
+ *               quotes the Tracklist Editor breaks in rows like
+ *               ''? ("Lyrics") [Label]'' are repaired in every answer.
+ * 2026.12.29.1  "[mm] > [h:m:s]": the finished text is selected, ready to copy.
  * 2026.12.27.3  "[mm] > [h:m:s]": no seconds if they would all be 00 ("[2:35]"
  *               instead of "[2:35:00]"); existing ":00" are removed too.
  * 2026.12.27.2  "[mm] > [h:m:s]": one format for the whole tracklist – with a

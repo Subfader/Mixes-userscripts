@@ -121,6 +121,11 @@
   binds every `.tlEditor-button:not(.selectable)` to an API call with its `data-type` (we have
   none), and every `.selectable` to `eval( <id> + "(el)" )`. So never give it `.selectable` either;
   `.tlEditor-button` is needed for the look.
+- **Every button we add to the Tracklist Editor ends in `showInEditor()`** (2026.12.29.1, user
+  request: the finished text must be selected, for copy-paste). It sets the text, fires `input`,
+  sets Undo, marks the button active and selects all, in that order: setting the text drops a
+  selection. With nothing to change call `selectEditorText()` alone. The site's own API buttons
+  end in `.select().focus()` too.
 - `ext.mixesdb.tracklist-editor-sync` keeps `#tlEditor-textarea` and `#wpTextbox1` in step on
   `input`; hence the dispatched event. Undo = the text in `data-text` of `#tlEditor-undo`
   (the site's `setUndo()` is private).
@@ -139,4 +144,33 @@
 - Tested 2026-12-27 logged out: the edit form's markup rebuilt on the public "View source" page
   with the site's real modules and CSS, script file loaded into it. Not tested: the real edit form
   while logged in.
-- Seen on the way, site bug: the API turns `''? ("Beautiful")''` into `''? ("Beautiful') '")`.
+
+## Tracklist Editor: standalone and repaired API answers (2026.12.29.2)
+- Tracklist Editor fixes stay in this script (the user had asked whether to make a separate one): the
+  button and `showInEditor()` are here already. Everything for the Tracklist Editor runs on the edit
+  form AND on `/tools/tracklist_editor/`.
+- The standalone page is no wiki page: no `mw`, own jQuery 2.1.3, same ids and markup, code in
+  `/scripts/modules/tracklist_editor.js`. `takeSavedFlag()` / `takePasteHash()` are skipped there:
+  the flag is one-shot and would be used up.
+- **The repair is a `dataFilter` set by `$.ajaxPrefilter` on the site's jQuery**, so the site
+  itself inserts the repaired text, and Undo, selection, feedback and the sync with `#wpTextbox1`
+  need no code. The edit form calls `ajax` through `mw.mixesdbEditor.find`, a copy of the same
+  jQuery's functions, so the prefilter counts there too. Our Tracklist box on the other sites
+  has its own jQuery and is not covered (the user means only the site's editor).
+- What the API does: every `"` becomes `'`, then `('…'` up to the LAST `'` of the row becomes
+  `("…")`. With italics that last one is part of the closing `''`, hence the tail ` '")`. It can also
+  drop the leading `''` and an apostrophe (`"Rock 'n' Roll"`). Sending a broken row again returns
+  it unchanged.
+- `repairRow()` takes the quotes from the sent row, found by its letters (no quotes, spaces, case,
+  cue), not by row number, because "Flip order" moves rows. No such row: `quoteUnknown()` undoes
+  the pattern. Only touched: `? (` rows, the broken tail, and a `'''` the sent row didn't have.
+  `Track ("X" Mix)` -> `('X' Mix)` is the API's style, leave it.
+- Bold unknown tracks (`'''? ("…")'''`) never occur (user, 2026-12-29). The API destroys them, but
+  that needs no handling.
+- More API bugs: add them to `repairRow()` / `repairAnswer()`, with the sent row and the API's answer.
+- Undo and Redo are `.tlEditor-button` without a type, so the site also sends an API request for
+  them. The API answers 400, nothing happens.
+- Tested 2026-12-29: 36 recorded API answers (all also stable on a second run); the button on the
+  live standalone page; the click flow (Standard, our button, Undo, selection) on an offline mock
+  with the site's standalone code and jQuery 2.1.3 / 3.7.1. Not tested: the repair on the live
+  pages, and the real edit form.

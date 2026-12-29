@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         TrackId.net (by Subfader)
 // @author       Subfader
-// @version      2026.12.27.1
+// @version      2026.12.29.1
 // @description  Change the look and behaviour of certain DJ culture related websites to help contributing to MixesDB, e.g. add copy-paste ready tracklists in wiki syntax.
 // @homepageURL  https://www.mixesdb.com/w/Help:MixesDB_userscripts
 // @supportURL   https://discord.com/channels/1258107262833262603/1261652394799005858
@@ -154,6 +154,20 @@ window.mdbSkeleton_enabled = true;
 const trackIdnet_addLinks = 1; // default: 1
 
 
+/*
+ * Subfader Track IDs
+ * Tracks TrackId.net keeps detecting wrong in Subfader's own mixes, and what they really are.
+ * Only applied on audiostreams whose title reads "Subfader", see mdbTid_replaceSubfaderTrackIds().
+ *
+ * "wrong track" : "right track"
+ * Left:  the whole track as the tracklist box shows it, without the cue
+ * Right: the whole track as it should read, put into the box exactly as written here
+ */
+const subfaderTrackIds = {
+    "Delicious Inc. - Eau De Chantè (For Men) [Nar International]": "T-rwrk - Chanté [Boothølic - BH001]",
+};
+
+
 /* * * * * * * * * * * * * * * * * * * * * * * * * * * * *
  *
  * Basics
@@ -296,6 +310,62 @@ String.prototype.removeArtistLabels = function(artist) {
 
   return re.test(this.trim()) ? '' : this.trim();
 };
+
+
+/*
+ * mdbTid_trackIdKey
+ * What two spellings of the same track are compared by: upper/lower case, the kind of dash
+ * between artist and title, repeated blanks and the way an accent is encoded (one character or
+ * letter + accent) must not decide whether a track is found in subfaderTrackIds.
+ */
+function mdbTid_trackIdKey( track ) {
+    return track.normalize( "NFC" )
+                .replace( /\s+[-–]\s+/g, " - " )
+                .replace( /\s+/g, " " )
+                .trim()
+                .toLowerCase();
+}
+
+/*
+ * mdbTid_replaceSubfaderTrackIds
+ * Replaces the tracks listed in subfaderTrackIds in a formatted tracklist, cues untouched.
+ *
+ * Has to run on the text the TLE API ANSWERED with, not on what is sent to it:
+ *   - the left side of the list is copied from the box, which is the API's spelling
+ *   - the API would re-case the right side ("T-rwrk" comes back as "T-Rwrk")
+ * The API's verdict stays valid: one whole track is swapped for another, so neither the number
+ * of rows nor what is known about them changes.
+ */
+function mdbTid_replaceSubfaderTrackIds( tl, mixTitle ) {
+    logFunc( "mdbTid_replaceSubfaderTrackIds" );
+
+    if( !tl || !/\bsubfader\b/i.test( mixTitle ) ) {
+        log( 'Subfader Track IDs: skipped, title does not read "Subfader": ' + mixTitle );
+        return tl;
+    }
+
+    var replacements = new Map( Object.entries( subfaderTrackIds ).map(function( entry ) {
+            return [ mdbTid_trackIdKey( entry[0] ), entry[1] ];
+        })),
+        count = 0;
+
+    var tl_replaced = tl.split( "\n" ).map(function( row ) {
+        // "# [005] Artist - Title [Label]": the leading "#" and the cue are both optional
+        var parts = row.match( /^((?:#\s*)?(?:\[[\d:?X]+\]\s*)?)(.+)$/i ),
+            replacement = parts ? replacements.get( mdbTid_trackIdKey( parts[2] ) ) : undefined;
+
+        if( replacement === undefined ) return row;
+
+        count++;
+        log( "Subfader Track IDs: " + row + " => " + parts[1] + replacement );
+
+        return parts[1] + replacement;
+    }).join( "\n" );
+
+    log( "Subfader Track IDs: " + count + " row(s) replaced" );
+
+    return tl_replaced;
+}
 
 
 /* * * * * * * * * * * * * * * * * * * * * * * * * * * * *
@@ -2182,6 +2252,13 @@ waitForKeyElements(".mdb-tid-table:not('.tlEditor-processed')", function( jNode 
                  ( feedback_fixedCues && feedback_fixedCues.status ? feedback_fixedCues.status : "(none)" ) +
                  "):\n" + tlApi_fixedCues );
 
+            // Both versions of the list, so the Toggle does not bring the wrong tracks back.
+            // The h1, not mixTitle above: only the h1 is sure to be the audiostream's title.
+            var audiostreamTitle = $(".MuiGrid-root h1").first().text();
+
+            tlApi = mdbTid_replaceSubfaderTrackIds( tlApi, audiostreamTitle );
+            tlApi_fixedCues = mdbTid_replaceSubfaderTrackIds( tlApi_fixedCues, audiostreamTitle );
+
             if( tlApi_fixedCues ) {
                 tlWrapper.before( ta );
 
@@ -2922,6 +2999,11 @@ function on_submitrequest() {
 
 /*
  * Changelog
+ *
+ * 2026.12.29.1
+ * New list "Subfader Track IDs" (subfaderTrackIds, top of the script): on audiostreams whose
+ * title reads "Subfader", tracks TrackId.net detects wrong are replaced in the tracklist box.
+ * First entry: "Delicious Inc. - Eau De Chantè (For Men)" is "T-rwrk - Chanté".
  *
  * 2026.12.27.1
  * Shared Tracklist Importer update only (merge_core.js v25, funcs.js v53): links of the SubMixes

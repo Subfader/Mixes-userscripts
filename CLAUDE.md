@@ -7,7 +7,12 @@ Userscripts that help contributors of the mixesdb.com (MixesDB) Wiki.
 
 ## Abbreviations
 - `MDB`: MixesDB
-- `TLE`/ `TLE API`: MixesDB's Tracklist Editor API called in `shared/tracklist_editor/funcs.js` –> `function apiTracklist()`
+- `TLE` / Tracklist Editor: MixesDB's own editor, in BOTH places: on the edit form of mix pages and
+  standalone at https://www.mixesdb.com/tools/tracklist_editor/. A request about "the TLE" means
+  both. Tweaks for it live in `MixesDB/script.user.js`. Not meant: our own Tracklist box
+  (`shared/tracklist_editor/`) on the other sites.
+- `TLE API`: the API behind it (`/tools/api/api.php`), which our Tracklist box calls too, in
+  `shared/tracklist_editor/funcs.js` –> `function apiTracklist()`
 
 ## Origin of this repo
 - Independent repo, NOT a fork of `mixesdb/userscripts` (the official MixesDB userscripts).

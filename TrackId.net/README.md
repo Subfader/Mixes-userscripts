@@ -45,6 +45,13 @@ the version in the box: a tracklist that was incomplete only because of those `?
 back green once they are gone - and the feedback follows the **Toggle**, back to orange while
 the unfiltered version is on screen.
 
+### Subfader track IDs
+
+On audiostreams whose title reads "Subfader", tracks TrackId.net is known to detect wrong are
+replaced with the right ones in the tracklist box, cues untouched. The list is
+`subfaderTrackIds` at the top of the script, one line per track: on the left the track as the
+box shows it (without the cue), on the right what it really is.
+
 ### Style suggestions
 
 The stream's TrackId.net styles, mapped to MixesDB category names, in a copyable box below the
@@ -196,4 +203,7 @@ preselected. An existing `Tracklist: complete` is never downgraded.
   untouched – report it on Discord and it becomes another rule.
 - Removing likely-false `?` tracks is a heuristic; use the toggle to check what was dropped.
 - Style suggestions come from TrackId.net's own styles and are only as good as those.
-- `trackIdnet_addLinks` lives at the top of the script and has to be set again after an update.
+- `trackIdnet_addLinks` and `subfaderTrackIds` live at the top of the script; what you change
+  there yourself has to be set again after an update.
+- Editing the tracklist box by hand has the Tracklist Editor format it again, which may change
+  the upper/lower case of a [replaced track](#subfader-track-ids) (`T-rwrk` to `T-Rwrk`).
