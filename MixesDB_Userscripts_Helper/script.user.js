@@ -2,7 +2,7 @@
 // @name         MixesDB Userscripts Helper (by Subfader)
 // @namespace    https://github.com/Subfader/Mixes-userscripts
 // @author       Subfader
-// @version      2026.12.27.1
+// @version      2026.12.29.2
 // @description  Change the look and behaviour of the MixesDB website to enable feature usable by other MixesDB userscripts.
 // @homepageURL  https://www.mixesdb.com/w/Help:MixesDB_userscripts
 // @supportURL   https://discord.com/channels/1258107262833262603/1293952534268084234
@@ -11,10 +11,10 @@
 // @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/jquery-3.7.1.min.js
 // @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/waitForKeyElements.js
 // @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/global.js?v-MixesDB_Userscripts_Helper_18
-// @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/tracklist_editor/funcs.js?v-MixesDB_Userscripts_Helper_2
+// @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/tracklist_editor/funcs.js?v-MixesDB_Userscripts_Helper_3
 // @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/toolkit/funcs.js?v-MixesDB_Userscripts_Helper_22
-// @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/tracklist_importer/merge_core.js?v-MixesDB_Userscripts_Helper_7
-// @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/tracklist_importer/funcs.js?v-MixesDB_Userscripts_Helper_10
+// @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/tracklist_importer/merge_core.js?v-MixesDB_Userscripts_Helper_9
+// @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/tracklist_importer/funcs.js?v-MixesDB_Userscripts_Helper_11
 // @match        https://www.mixesdb.com/*
 // @icon         https://www.google.com/s2/favicons?sz=64&domain=mixesdb.com
 // @noframes
@@ -811,6 +811,17 @@ d.ready(function () { // needs mw.config
 /* * * * * * * * * * * * * * * * * * * * * * * * * * * * *
  *
  * Changelog
+ *
+ * 2026.12.29.2
+ * Tracklist Importer, SubMixes app's "Merge" chip (merge_core.js v27, tracklist_importer funcs.js
+ * v11 here, tracklist_editor funcs.js v3 here): only the found tracks and cues are written, every
+ * other line of the page stays character for character. The result used to go through the Tracklist
+ * Editor, which turned "(Extended)" into "[Extended]" and reformatted all chapters of a page.
+ * The Merged box is checked after an edit now, but no longer reformatted, for the same reason.
+ *
+ * 2026.12.29.1
+ * Tracklist Importer: a track from the SubMixes app that comes in italics
+ * ("''Artist - Title (ID Rework)''") keeps them (merge_core.js v26).
  *
  * 2026.12.27.1
  * Tracklist Importer: takes the tracks the SubMixes app found with Shazam (its green "Merge"

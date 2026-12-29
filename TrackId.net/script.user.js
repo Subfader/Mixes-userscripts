@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         TrackId.net (by Subfader)
 // @author       Subfader
-// @version      2026.12.29.2
+// @version      2026.12.29.4
 // @description  Change the look and behaviour of certain DJ culture related websites to help contributing to MixesDB, e.g. add copy-paste ready tracklists in wiki syntax.
 // @homepageURL  https://www.mixesdb.com/w/Help:MixesDB_userscripts
 // @supportURL   https://discord.com/channels/1258107262833262603/1261652394799005858
@@ -12,10 +12,10 @@
 // @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/youtube_funcs.js
 // @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/global.js?v-TrackId.net_115
 // @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/mixesdb_modal/funcs.js?v-TrackId.net_4
-// @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/tracklist_editor/funcs.js?v-TrackId.net_19
+// @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/tracklist_editor/funcs.js?v-TrackId.net_20
 // @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/toolkit/funcs.js?v-TrackId.net_134
-// @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/tracklist_importer/merge_core.js?v-TrackId.net_25
-// @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/tracklist_importer/funcs.js?v-TrackId.net_53
+// @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/tracklist_importer/merge_core.js?v-TrackId.net_27
+// @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/tracklist_importer/funcs.js?v-TrackId.net_54
 // @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/page_creator/title_definitions.js?v_58
 // @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/page_creator/title_builder.js?v_92
 // @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/page_creator/tracklist_detector.js?v_13
@@ -163,10 +163,15 @@ const trackIdnet_addLinks = 1; // default: 1
  * Left:  the whole track as the tracklist box shows it, without the cue
  * Right: the whole track as it should read, put into the box exactly as written here.
  *        A wiki template works too, for the IDs kept in Template:Subfader IDs/... on MixesDB
+ *
+ * The SubMixes app has a copy of this list for its Shazam results (repo SubMixes,
+ * SubMixes/Models/SubfaderIDs.swift): add every entry there as well.
  */
 const subfaderTrackIds = {
     "Delicious Inc. - Eau De Chantè (For Men) [Nar International]": "T-rwrk - Chanté [Boothølic - BH001]",
     "Lady Aya - Shake Your Body (Joey Negro Special Dubbb)": "{{Subfader IDs/Shake Your Body}}",
+    "Alex Danilov - Filter D [Ibiza House Hotspots]": "Alex Danilov - Filter D [Housewax – 001]",
+    "Oumou Sangaré - Diaraby Nene": "''Oumou Sangaré - Diaraby Nene (ID Rework)''",
 };
 
 
@@ -3002,6 +3007,16 @@ function on_submitrequest() {
 
 /*
  * Changelog
+ *
+ * 2026.12.29.4
+ * Shared Tracklist Importer update (merge_core.js v27, tracklist_importer funcs.js v54,
+ * tracklist_editor funcs.js v20): the SubMixes app's "Merge" chip leaves every line it adds
+ * nothing to as the page has it. Nothing changes on trackid.net.
+ *
+ * 2026.12.29.3
+ * Subfader Track IDs: "Alex Danilov - Filter D [Ibiza House Hotspots]" is on [Housewax – 001],
+ * "Oumou Sangaré - Diaraby Nene" is "''Oumou Sangaré - Diaraby Nene (ID Rework)''".
+ * Shared Tracklist Importer update (merge_core.js v26), nothing changes on trackid.net.
  *
  * 2026.12.29.2
  * Subfader Track IDs: "Lady Aya - Shake Your Body (Joey Negro Special Dubbb)" is

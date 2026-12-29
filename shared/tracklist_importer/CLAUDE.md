@@ -42,6 +42,24 @@ it, so it is a three-way merge and skips `tlImporter_mergeArrays()` altogether. 
 letters' meaning without the app: installed app versions keep sending them. Marks that do not fit
 the candidate's rows are ignored (plain merge), and so are they by older copies of this file.
 
+**A marked merge writes the news and nothing else (user rule, 2026-12-29).** Reported: the chip
+turned "(Extended)" into "[Extended]" and reformatted every chapter. The merge was innocent, the
+callers replaced its result with `apiTracklist()`'s text. That API ("standard", on the server, not
+ours) rewrites lines nobody touched: "(Extended)" -> "[Extended]", "(Original Mix)" and even a
+label dropped, italics added, `#` put on or taken off everywhere, depending on the other rows.
+- With `adds` the API is asked for the VERDICT only (category, feedback), never for the text:
+  `tlImporter_runEditPage()`, `tlImporter_reMergeRun()`, and the box itself through
+  `mdbTlboxKeepText` (`tlBoxKeepsText()` in `tracklist_editor/funcs.js`: blur and Live updates
+  check, but do not write). A new path that fills the box needs the same.
+- So the merge has to do what the API did before: `row.line` = the page's line verbatim, `row.num`
+  = its "# ", blank lines are rows. New rows take "#" and cue width from the closest page row of
+  the same chapter. No padding to three digits, no `[??]` for the others, no zero cue.
+- It works on `tlImporter_tracklistBody()` (`<list>` tags included) and goes back through
+  `tlImporter_setTracklistBody()`; the boxes never show the tags. Apply = `tlImporter_applyKeptText()`.
+- The Original column holds the page's lines verbatim (`num` / `quotes` on the items), because
+  "Merge" reads that box again.
+- The plain merges (Insert/Merge links, merge mode) still take the API's text.
+
 ## Merge mode
 
 The second entry point: a `Merge mode` LINK in the legend of the site's Tracklist Editor

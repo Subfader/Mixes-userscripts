@@ -1130,28 +1130,70 @@ var tlImporterExamples_merge = [
         unused: { cues: [], texts: [], labels: [] }
     },
     {
+        // The app sends Subfader's own IDs the way they belong on the page: in italics, or as a
+        // template of the wiki.
+        name: "marked additions: italics and templates of a found track stay",
+        original: "[00] A - One\n[05] ?\n...\n[30] D - Four\n[35] ?\n[40] E - Five",
+        candidate: "[00] A - One\n[05] ''B - Two (ID Rework)''\n...\n[15] ''C - Three (ID Rework)''\n...\n[30] D - Four\n[35] {{Subfader IDs/Shake Your Body}}\n[40] E - Five",
+        adds: "pupnnpup",
+        expect: "[00] A - One\n[05] ''B - Two (ID Rework)''\n...\n[15] ''C - Three (ID Rework)''\n...\n[30] D - Four\n[35] {{Subfader IDs/Shake Your Body}}\n[40] E - Five",
+        changed: true,
+        unused: { cues: [], texts: [], labels: [] }
+    },
+    {
         name: "marked additions: chapters stay, cues of the second part start over",
         original: ";Part 1\n# [00] A - One\n# [10] B - Two\n\n;Part 2\n[00] ?\n[08] D - Four",
         candidate: ";Part 1\n[00] A - One\n[10] B - Two\n;Part 2\n[00] C - Found\n[08] D - Four",
         adds: "ppppup",
-        expect: ";Part 1\n[00] A - One\n[10] B - Two\n;Part 2\n[00] C - Found\n[08] D - Four",
+        expect: ";Part 1\n# [00] A - One\n# [10] B - Two\n\n;Part 2\n[00] C - Found\n[08] D - Four",
         changed: true
     },
     {
-        // the first cues of a list without any: the rest says "[??]", the "+ " row nothing
+        // Reported: "(Extended)" came back as "[Extended]", in every chapter of the page. Only the
+        // named "?" and the new row may differ - "#", dashes, double spaces, italics, blank lines
+        // and the cues of part 1 (in another width) are the page's.
+        name: "marked additions: every other line stays character for character",
+        original: ";Part 1\n# [000] A – One (Extended)\n# [005] ''B - Two (Original Mix)''\n\n;Part 2\n# [00] C - Three (Extended) [Label – 01]\n# [04] ?\n# [12] D -  Four (Dub)\n\n;Part 3\n# E - Five (Extended)",
+        candidate: ";Part 1\n[000] A – One (Extended)\n[005] ''B - Two (Original Mix)''\n;Part 2\n[00] C - Three (Extended) [Label – 01]\n[04] X - Named (Extended)\n[08] Y - New (Extended Mix)\n[12] D -  Four (Dub)\n;Part 3\nE - Five (Extended)",
+        adds: "pppppunppp",
+        expect: ";Part 1\n# [000] A – One (Extended)\n# [005] ''B - Two (Original Mix)''\n\n;Part 2\n# [00] C - Three (Extended) [Label – 01]\n# [04] X - Named (Extended)\n# [08] Y - New (Extended Mix)\n# [12] D -  Four (Dub)\n\n;Part 3\n# E - Five (Extended)",
+        changed: true,
+        unused: { cues: [], texts: [], labels: [] }
+    },
+    {
+        // a "..." ends the wiki's "#" list, so that one chapter goes on without numbers
+        name: "marked additions: a new gap unnumbers its own chapter only",
+        original: ";Part 1\n# [00] A - One\n\n;Part 2\n# [00] B - Two\n# ?\n# [40] C - Three",
+        candidate: ";Part 1\n[00] A - One\n;Part 2\n[00] B - Two\n[05] X - Found\n...\n[40] C - Three",
+        adds: "ppppunp",
+        expect: ";Part 1\n# [00] A - One\n\n;Part 2\n[00] B - Two\n[05] X - Found\n...\n[40] C - Three",
+        changed: true
+    },
+    {
+        // each chapter in its own <list>: the first track goes behind the tag, not in front of it
+        name: "marked additions: <list> tags stay where they are",
+        original: ";Part 1\n# [00] A - One\n\n;Part 2\n<list>\n...\n[20] B - Two\n...\n</list>\nSome words about it",
+        candidate: ";Part 1\n[00] A - One\n;Part 2\n[03] X - First\n...\n[20] B - Two\n[24] Y - Last\n...\nSome words about it",
+        adds: "pppnxpnxp",
+        expect: ";Part 1\n# [00] A - One\n\n;Part 2\n<list>\n[03] X - First\n[20] B - Two\n[24] Y - Last\n</list>\nSome words about it",
+        changed: true
+    },
+    {
+        // the first cues of a list without any: nobody else gets a "[??]"
         name: "marked additions: cues for a cue-less list",
         original: "# A - One\n# B - Two\n# + Acapella\n# 808 State - Three\n# D - Four",
         candidate: "A - One\n[12] B - Two\n+ Acapella\n808 State - Three\n[31] D - Four",
         adds: "pcppc",
-        expect: "[00] A - One\n[12] B - Two\n+ Acapella\n[??] 808 State - Three\n[31] D - Four",
+        expect: "# A - One\n# [12] B - Two\n# + Acapella\n# 808 State - Three\n# [31] D - Four",
         changed: true
     },
     {
-        name: "marked additions: a found cue beyond minute 99 widens the list",
+        // the plain merge would pad the whole list to three digits here
+        name: "marked additions: a found cue beyond minute 99 leaves the others alone",
         original: "[00] ''A - One''\n[90] B - Two\n...",
         candidate: "[00] ''A - One''\n[90] B - Two\n...\n[106] C - Found",
         adds: "ppxn",
-        expect: "[000] ''A - One''\n[090] B - Two\n[106] C - Found",
+        expect: "[00] ''A - One''\n[90] B - Two\n[106] C - Found",
         changed: true
     },
     {

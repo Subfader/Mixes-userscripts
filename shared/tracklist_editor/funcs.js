@@ -734,7 +734,7 @@ function tlBoxTypeUpdate( tl ) {
         // whether the box now HOLDS that text, which is exactly what decides whether the Page
         // Creator may treat the tracklist as validated: if the write was skipped (composing,
         // typed on since), the blur pass still owes it the formatting.
-        var applied = tlBoxApplyWhileTyping( tl, sent, res );
+        var applied = tlBoxKeepsText( tl ) ? tlBoxKeepText( tl, sent ) : tlBoxApplyWhileTyping( tl, sent, res );
 
         if( typeof mdbPageCreator_tracklistBoxUpdated === "function" ) {
             mdbPageCreator_tracklistBoxUpdated( tl, res, applied );
@@ -976,6 +976,22 @@ function tlBoxApplyResult( tl, res ) {
     return true;
 }
 
+// tlBoxKeepsText
+// A box whose text is a wiki page's own, line for line, plus what was added to it (the Tracklist
+// Importer after a merge from the SubMixes app). The API's answer to it is a verdict: written
+// back, it would reformat lines nobody touched - "(Extended)" comes home as "[Extended]", and
+// "(Original Mix)" not at all.
+function tlBoxKeepsText( tl ) {
+    return tl.data( "mdbTlboxKeepText" ) === true;
+}
+
+// tlBoxKeepText
+// The text as typed counts as answered: the next blur has nothing to ask.
+function tlBoxKeepText( tl, sent ) {
+    tl.data( "mdbTlboxKnown", sent );
+    return true;
+}
+
 // tlBoxBlurUpdate
 function tlBoxBlurUpdate( tl ) {
     var sent = tl.val();
@@ -1042,6 +1058,14 @@ function tlBoxBlurUpdate( tl ) {
 
             if( !res.text ) {
                 log( "tlBoxBlurUpdate: no usable answer - keeping the text as typed, the next blur retries." );
+                return;
+            }
+
+            // checked, not formatted - see tlBoxKeepsText
+            if( tlBoxKeepsText( tl ) ) {
+                if( res.feedback ) tlBoxRenderFeedback( tl, res.feedback );
+                tlBoxKeepText( tl, sent );
+                log( "tlBoxBlurUpdate: feedback updated, the text stays as typed." );
                 return;
             }
 

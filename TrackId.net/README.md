@@ -51,7 +51,8 @@ On audiostreams whose title reads "Subfader", tracks TrackId.net is known to det
 replaced with the right ones in the tracklist box, cues untouched. The list is
 `subfaderTrackIds` at the top of the script, one line per track: on the left the track as the
 box shows it (without the cue), on the right what it really is – a track, or a MixesDB template
-like `{{Subfader IDs/Shake Your Body}}`.
+like `{{Subfader IDs/Shake Your Body}}`. The SubMixes app uses a copy of the list for its Shazam
+results.
 
 ### Style suggestions
 

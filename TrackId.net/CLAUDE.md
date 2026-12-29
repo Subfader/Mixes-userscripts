@@ -31,7 +31,9 @@ The paths, all covered:
   is right. The row count is the same either way. Applied to the box's text and to the Toggle's
   version alike. Entries use " - " between artist and title, never an en dash: `merge_core.js`
   splits on " - ". Template rows merge fine (checked against a page with `?` and one that
-  already has the template)
+  already has the template). **The list exists twice:** the SubMixes app applies it to Shazam's
+  results (`SubMixes/Models/SubfaderIDs.swift` in the SubMixes repo), so a new entry goes into
+  both, and a new `{{Subfader IDs/...}}` template also into the app's `templates`
 
 Rendering another verdict rebuilds the feedback box's CONTENT, which takes our own rows in it
 with it, so the "? tracks removed" notice goes back afterwards - that is what

@@ -2123,19 +2123,33 @@ function tlImporter_sameTracklists( merged_arr, candidate_arr, changed, original
  * meantime keeps that name, a cue somebody wrote stays, a find somebody added is not added twice.
  * What cannot be placed is left out and shown orange in the Candidate column.
  *
+ * ONLY THE NEWS IS WRITTEN. Every other line goes back out character for character: "#", italics,
+ * dashes, blank lines, <list> tags, the cues of the other tracks. The result is therefore final -
+ * the callers must NOT replace it with the TLE API's answer, which rewrites lines nobody touched
+ * ("(Extended)" -> "[Extended]", "(Original Mix)" and even a label dropped, every chapter
+ * renumbered). They ask the API for its verdict only.
+ *
  * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
 
 // tlImporter_additionRows
 // A tracklist as rows for the marked merge: like tlImporter_parse(), plus the line itself
-// (`raw`, so a row nothing was written into goes back out character for character) and the two
-// row types the plain parser does not know: "chapter" (";Part 1") and "other" (an HTML comment
-// or tag line - printed as it is, never aligned, invisible to the app).
-function tlImporter_additionRows( text ) {
+// (`line`, so a row nothing was written into goes back out character for character) and the row
+// types the plain parser does not know: "chapter" (";Part 1"), "other" (an HTML comment or tag
+// line) and, with keepBlank, "blank". The last two are printed as they are, never aligned and
+// invisible to the app - so the candidate is read WITHOUT blanks, its marks count rows.
+//   num  the "# " in front of the row ("" = the list is not numbered)
+//   raw  the line without it
+// Dash variants are only evened out for reading the row, never in `line`.
+function tlImporter_additionRows( text, keepBlank ) {
     var rows = [];
 
-    String( text || "" ).split( /\r?\n/ ).forEach(function( line ) {
-        line = line.trim();
-        if( !line ) return;
+    String( text || "" ).split( /\r?\n/ ).forEach(function( pageLine ) {
+        var line = tlImporter_normalizeDashes( pageLine ).trim();
+
+        if( !line ) {
+            if( keepBlank ) { rows.push( { type: "blank", line: pageLine, raw: "", num: "" } ); }
+            return;
+        }
 
         var row;
 
@@ -2147,8 +2161,9 @@ function tlImporter_additionRows( text ) {
             row = tlImporter_parse( line )[0] || { type: "other" };
         }
 
-        // the "#" numbering is not part of the row: the TLE API puts it back where it belongs
-        row.raw = line.replace( /^#\s*/, "" );
+        row.line = pageLine;
+        row.num = ( pageLine.match( /^\s*#\s*/ ) || [ "" ] )[0];
+        row.raw = pageLine.slice( row.num.length ).trim();
         rows.push( row );
     });
 
@@ -2265,35 +2280,21 @@ function tlImporter_additionsValid( candidateText, marks ) {
 
 // tlImporter_mergeAdditions
 // The marked merge itself. Same answer as tlImporter_merge(), which calls it.
-function tlImporter_mergeAdditions( originalText, candidateText, marks, options ) {
-    var now_arr = tlImporter_additionRows( originalText ),
+function tlImporter_mergeAdditions( originalText, candidateText, marks ) {
+    var now_arr = tlImporter_additionRows( originalText, true ),
         cand_arr = tlImporter_additionRows( candidateText ),
         merged = now_arr.slice(),
         changes = 0;
 
     now_arr.forEach(function( row ){
-        row._ti_before = { cue: row.cue || "", text: row.trackText || "", label: row.label || "" };
+        row._ti_before = { cue: row.cue || "", text: row.trackText || "", label: row.label || "", quotes: row.quotes || "" };
     });
 
-    var hadCue = now_arr.some(function( row ){ return row.type === "track" && row.cue; }),
-        hasChapters = now_arr.some(function( row ){ return row.type === "chapter"; }),
-        tracksOf = function( arr ){ return arr.filter(function( row ){ return row.type === "track"; }); },
-        format = tlImporter_cueFormat( tracksOf( now_arr ) ) || tlImporter_cueFormat( tracksOf( cand_arr ) );
-
-    // [08] beside a found [106]: the whole list moves to three digits, as in the plain merge
-    format = tlImporter_widenedCueFormat( format, tracksOf( now_arr ), tracksOf( cand_arr ) );
-    if( format && !format.hasColon ) {
-        tracksOf( now_arr ).forEach(function( row ){
-            if( /^\d+$/.test( row.cue || "" ) ) { row.cue = tlImporter_padStart( row.cue, format.cueDigits ); }
-            else if( /^\?+$/.test( row.cue || "" ) ) { row.cue = tlImporter_unknownCue( format ); }
-        });
-    }
-
-    // the alignment compares cues as the page has them
-    var aligned = tlImporter_additionsAlign(
-            now_arr.map(function( row ){
-                return row.type === "track" ? { type: "track", cue: row._ti_before.cue, trackText: row.trackText } : row;
-            }), cand_arr, marks ),
+    // The page's own cues stay as they are, also [08] beside a found [106]: the TLE takes both
+    // widths in one list, and padding every row would be a change nobody asked for.
+    var tracksOf = function( arr ){ return arr.filter(function( row ){ return row.type === "track"; }); },
+        format = tlImporter_cueFormat( tracksOf( now_arr ) ) || tlImporter_cueFormat( tracksOf( cand_arr ) ),
+        aligned = tlImporter_additionsAlign( now_arr, cand_arr, marks ),
         // the row of the merged list every candidate row ended up as (null = not placed)
         placed = cand_arr.map(function( cand, i ){ return aligned[i] < 0 ? null : now_arr[ aligned[i] ]; }),
         taken = placed.filter(function( row ){ return row; });
@@ -2307,7 +2308,8 @@ function tlImporter_mergeAdditions( originalText, candidateText, marks, options 
 
         function writeCue() {
             if( !tlImporter_isNumericCue( cand.cue ) || tlImporter_isNumericCue( row.cue ) ) return;
-            row.cue = tlImporter_additionsCue( cand.cue, now_arr, format );
+            row.cue = tlImporter_additionsCue( cand.cue, now_arr, tlImporter_additionsFormat( merged, merged.indexOf( row ), format ) );
+            row._ti_written = true;
             cand._ti_used.cue = true;
             changes++;
         }
@@ -2315,6 +2317,11 @@ function tlImporter_mergeAdditions( originalText, candidateText, marks, options 
         if( mark === "u" ) {
             if( row && tlImporter_isUnknownText( row.trackText ) ) {
                 row.trackText = cand.trackText;
+                row._ti_written = true;
+                // The marks follow the text, as in the plain merge: a name that comes in italics
+                // ("''Artist - Title (ID Rework)''") keeps them, and a "''?''" that has a name
+                // now is not the unreadable row the page marked any more.
+                row.quotes = cand.quotes;
                 cand._ti_used.text = true;
                 changes++;
 
@@ -2365,50 +2372,41 @@ function tlImporter_mergeAdditions( originalText, candidateText, marks, options 
             changes++;
         } else if( mark === "n" && i > 0 && placed[i-1] ) {
             // a new hole belongs right behind the row in front of it, and never next to another one
-            at = merged.indexOf( placed[i-1] );
-            if( at < 0 || ( i + 1 < cand_arr.length && !placed[i+1] ) ) return;
-            if( merged[at].type === "gap" || ( merged[at+1] && merged[at+1].type === "gap" ) ) return;
+            at = tlImporter_additionsBehind( merged, placed[i-1] );
+            if( at < 1 || ( i + 1 < cand_arr.length && !placed[i+1] ) ) return;
+            if( placed[i-1].type === "gap" || ( merged[at] && merged[at].type === "gap" ) ) return;
 
-            merged.splice( at + 1, 0, { type: "gap" } );
+            merged.splice( at, 0, { type: "gap" } );
+            tlImporter_additionsUnnumber( merged, at );
             changes++;
         }
     });
 
-    // Cues arrived in a list that had none: every other track says "[??]" now, like everywhere on
-    // MixesDB. A list that was partly cued before keeps its rows as they are, except a name that
-    // starts with a digit ("808 State"), which the TLE API would read as a cue. "+ " rows are
-    // played over the track above and have no cue of their own.
-    var hasCue = tracksOf( merged ).some(function( row ){ return row.cue; });
-
-    if( changes && hasCue ) {
+    // A written row without a cue whose name starts with a digit ("808 State") would be read as a
+    // cue by the TLE - in a list with cues it says "[??]". The page's own rows stay as they are.
+    if( tracksOf( merged ).some(function( row ){ return row.cue; }) ) {
         tlImporter_ensureCues( tracksOf( merged ).filter(function( row ){
-            return hadCue ? /^\d/.test( row.trackText ) : !/^\+ /.test( row.trackText );
+            return ( row._ti_written || !row._ti_before ) && /^\d/.test( row.trackText );
         }), format );
     }
 
-    if( changes && hasCue && !hadCue ) {
-        tlImporter_firstCueZero( merged, format );
-
-        // the digits the known neighbours agree on - chapters may start over, so not across them
-        if( !hasChapters ) { tlImporter_fillUnknownCuePrefixes( merged, format, tlImporter_endMinute( options ) ); }
-    }
-
-    var mergedText = merged.map(function( row ){
+    var mergedText = merged.map(function( row, at ){
             var before = row._ti_before;
 
-            if( before && ( row.type !== "track" ||
-                ( before.cue === ( row.cue || "" ) && before.text === row.trackText && before.label === ( row.label || "" ) ) ) ) {
-                return row.raw;
-            }
+            if( before && !row._ti_written ) { return row._ti_unnumbered ? row.raw : row.line; }
+            if( row.type === "gap" ) { return "..."; }
+
+            // a new row is numbered the way the rows around it are
+            var num = before ? row.num : tlImporter_additionsNumber( merged, at );
 
             // Only the cue is news: the rest of the line stays as the page has it, markup included.
             if( before && before.text === row.trackText && before.label === ( row.label || "" ) ) {
-                return "[" + row.cue + "] " + ( before.cue ? row.raw.replace( /^('*)\[[^\]]*\]\s*/, "$1" ) : row.raw );
+                return num + "[" + row.cue + "] " + ( before.cue ? row.raw.replace( /^('*)\[[^\]]*\]\s*/, "$1" ) : row.raw );
             }
 
-            return tlImporter_textFromArr( [ row ] );
+            return num + tlImporter_textFromArr( [ row ] );
         }).join( "\n" ),
-        originalRaw = now_arr.map(function( row ){ return row.raw; }).join( "\n" );
+        originalRaw = now_arr.map(function( row ){ return row.line; }).join( "\n" );
 
     tlImporter_log( "marked additions: " + changes + " change(s) out of " + marks.replace( /p/g, "" ).length + " marked row(s)" );
 
@@ -2420,17 +2418,29 @@ function tlImporter_mergeAdditions( originalText, candidateText, marks, options 
             if( cand.type === "gap" ) return { type: "gap" };
 
             return cand.type === "track"
-                ? { type: "track", cue: cand.cue || "", text: cand.trackText || "", label: cand.label || "", use: cand._ti_use, used: cand._ti_used }
+                ? { type: "track", cue: cand.cue || "", quotes: cand.quotes || "", text: cand.trackText || "", label: cand.label || "", use: cand._ti_use, used: cand._ti_used }
                 : { type: "track", cue: "", text: cand.raw, label: "" };
         }),
-        originalItems: now_arr.map(function( row ){
+        // Line for line what the page has: the Original box is what "Merge" reads when it is
+        // pressed again, so a "#" or a blank line lost in it would be lost in the next result.
+        // The <list> tags stay out, no box of the review block carries them.
+        originalItems: now_arr.filter(function( row ){
+            return !tlImporter_isListTag( row.line );
+        }).map(function( row ){
             if( row.type === "gap" ) return { type: "gap" };
-            if( row.type !== "track" ) return { type: "track", cue: "", text: row.raw, label: "" };
 
-            var before = row._ti_before;
+            var before = row._ti_before,
+                split = row._ti_written && row.num + tlImporter_textFromArr( [ {
+                    type: "track", cue: before.cue, trackText: before.text, label: before.label, quotes: before.quotes
+                } ] ) === row.line;
+
+            // only a changed row is shown in its parts, and only when they add up to the line
+            if( !split ) {
+                return { type: "track", cue: "", text: row.line, label: "", changed: { text: !!row._ti_written } };
+            }
 
             return {
-                type: "track", cue: before.cue, text: before.text, label: before.label,
+                type: "track", num: row.num, quotes: before.quotes, cue: before.cue, text: before.text, label: before.label,
                 changed: {
                     cue: !tlImporter_sameCue( before.cue, String( row.cue || "" ) ),
                     text: before.text !== ( row.trackText || "" ),
@@ -2454,7 +2464,7 @@ function tlImporter_additionsInsert( merged, now_arr, taken, placed, cand_arr, i
     for( k = i - 1; k >= 0 && !prev; k-- ) { prev = placed[k]; }
     for( k = i + 1; k < cand_arr.length && !next; k++ ) { next = placed[k]; }
 
-    var from = prev ? merged.indexOf( prev ) + 1 : 0,
+    var from = prev ? tlImporter_additionsBehind( merged, prev ) : 0,
         to = next ? merged.indexOf( next ) : merged.length,
         between = merged.slice( from, to ).filter(function( row ){ return taken.indexOf( row ) < 0; });
 
@@ -2463,7 +2473,8 @@ function tlImporter_additionsInsert( merged, now_arr, taken, placed, cand_arr, i
 
     var strangers = between.filter(function( row ){ return row.type === "track"; }),
         sec = tlImporter_cueToSec( cand.cue ),
-        at = from;
+        // nothing in front: right before what follows, so behind an opening <list>
+        at = prev ? from : strangers.length ? merged.indexOf( strangers[0] ) : to;
 
     if( strangers.length ) {
         // a cue the page itself has for that moment: somebody named this track otherwise
@@ -2481,13 +2492,79 @@ function tlImporter_additionsInsert( merged, now_arr, taken, placed, cand_arr, i
 
     var row = {
         type: "track",
-        cue: cand.cue ? tlImporter_additionsCue( cand.cue, now_arr, format ) : undefined,
+        cue: cand.cue ? tlImporter_additionsCue( cand.cue, now_arr, tlImporter_additionsFormat( merged, at - 0.5, format ) ) : undefined,
         trackText: cand.trackText,
-        label: cand.label
+        label: cand.label,
+        quotes: cand.quotes
     };
 
     merged.splice( at, 0, row );
     return row;
+}
+
+// tlImporter_isListTag
+function tlImporter_isListTag( line ) {
+    return /^\s*<\/?list>\s*$/i.test( line || "" );
+}
+
+// tlImporter_additionsBehind
+// Where a row right behind this one goes. A chapter's first track stands below the blank line
+// and the opening <list> that may follow its heading. 0 = the row is not in the list.
+function tlImporter_additionsBehind( merged, row ) {
+    var at = merged.indexOf( row ) + 1;
+
+    if( at > 0 && row.type === "chapter" ) {
+        while( merged[at] && ( merged[at].type === "blank" || /^\s*<list>\s*$/i.test( merged[at].line || "" ) ) ) { at++; }
+    }
+
+    return at;
+}
+
+// tlImporter_additionsSiblings
+// The rows of the chapter a row stands in, the closest ones first. `at` may also name the slot
+// between two rows (3.5 = in front of row 4), for a row that is not in the list yet.
+function tlImporter_additionsSiblings( merged, at ) {
+    var rows = [], back = Math.ceil( at ) - 1, on = Math.floor( at ) + 1;
+
+    function inChapter( i ) { return i >= 0 && i < merged.length && merged[i].type !== "chapter"; }
+
+    while( inChapter( back ) || inChapter( on ) ) {
+        if( inChapter( back ) ) { rows.push( merged[back--] ); } else { back = -1; }
+        if( inChapter( on ) ) { rows.push( merged[on++] ); } else { on = merged.length; }
+    }
+
+    return rows;
+}
+
+// tlImporter_additionsFormat
+// The cue format a written row gets: that of the closest cue the page has in the same chapter
+// (part 1 may write [000], part 2 [00]), the list's own where the chapter has none.
+function tlImporter_additionsFormat( merged, at, format ) {
+    return tlImporter_cueFormat( tlImporter_additionsSiblings( merged, at ).filter(function( row ){
+        return row.type === "track" && row._ti_before;
+    }).map(function( row ){ return { cue: row._ti_before.cue }; }) ) || format;
+}
+
+// tlImporter_additionsNumber
+// The "# " a new row gets: that of the closest track the page has in the same chapter.
+function tlImporter_additionsNumber( merged, at ) {
+    var row = tlImporter_additionsSiblings( merged, at ).filter(function( other ){
+        return other.type === "track" && other._ti_before;
+    })[0];
+
+    return row ? row.num : "";
+}
+
+// tlImporter_additionsUnnumber
+// A "..." came into a numbered chapter. It ends the wiki's "#" list, so the count would start
+// over behind it: the rows of THIS chapter lose their "# ", as the TLE writes such a list. The
+// one case where lines nobody added change, and the other chapters keep theirs.
+function tlImporter_additionsUnnumber( merged, at ) {
+    tlImporter_additionsSiblings( merged, at ).forEach(function( row ){
+        if( !row.num ) return;
+        row.num = "";
+        row._ti_unnumbered = true;
+    });
 }
 
 
@@ -2517,6 +2594,11 @@ function tlImporter_merge( originalText, candidateText, options ) {
     // normalization the callers already do; on the ORIGINAL it is the only place, which is why
     // the "changed" test further down serializes this same normalized text: a page row whose
     // only difference is an en dash must not turn a merge that took nothing into a page edit.
+    //
+    // A marked merge gets the original UNTOUCHED: it hands every line it adds nothing to back as
+    // the page has it, long dashes included, and evens them out for reading only.
+    var pageText = originalText;
+
     originalText = tlImporter_normalizeDashes( originalText );
     candidateText = tlImporter_normalizeDashes( candidateText );
 
@@ -2524,7 +2606,7 @@ function tlImporter_merge( originalText, candidateText, options ) {
     // not fit the candidate are ignored, and the plain merge below does what it always did.
     if( options && options.adds ) {
         if( tlImporter_additionsValid( candidateText, options.adds ) ) {
-            return tlImporter_mergeAdditions( originalText, candidateText, String( options.adds ), options );
+            return tlImporter_mergeAdditions( pageText, candidateText, String( options.adds ) );
         }
 
         tlImporter_log( "the marked additions do not fit the candidate's rows - merging without them" );
@@ -2770,6 +2852,62 @@ function tlImporter_extractTracklist( pageText ) {
     };
 }
 
+// tlImporter_tracklistBody
+// The section body as the page has it, <list> tags included - what a marked merge works on.
+// Only a tag sharing its line with a track gets a line of its own, or a new last track would
+// land behind the closing one.
+function tlImporter_tracklistBody( pageText ) {
+    var section = tlImporter_findTracklistSection( pageText );
+
+    if( !section ) return "";
+
+    return pageText.slice( section.bodyStart, section.bodyEnd ).trim()
+        .replace( /(\S)[ \t]*(<\/?list>)/gi, "$1\n$2" )
+        .replace( /(<\/?list>)[ \t]*(?=[^\s<])/gi, "$1\n" );
+}
+
+// tlImporter_withoutListTags
+// A tracklist body as the boxes show it - see tlImporter_extractTracklist.
+function tlImporter_withoutListTags( body ) {
+    return String( body || "" ).split( /\r?\n/ ).filter(function( line ){ return !tlImporter_isListTag( line ); })
+        .join( "\n" ).trim();
+}
+
+// tlImporter_setTracklistBody
+// The way back from tlImporter_tracklistBody(): the body replaced as it is, nothing around it
+// touched. A list that had no <list> tags gets them when a "..." or an unnumbered row came in.
+function tlImporter_setTracklistBody( pageText, body ) {
+    var section = tlImporter_findTracklistSection( pageText );
+
+    if( !section ) return null;
+
+    var old = pageText.slice( section.bodyStart, section.bodyEnd ),
+        start = section.bodyStart + old.indexOf( old.trim() ),
+        gapRow = /^[ \t]*\.\.\.[ \t]*$/m;
+
+    if( !/<list>/i.test( body ) && ( ( gapRow.test( body ) && !gapRow.test( old ) )
+        || ( tlImporter_needsListTag( body ) && !tlImporter_needsListTag( old ) ) ) ) {
+        body = "<list>\n" + body + "\n</list>";
+    }
+
+    return pageText.slice( 0, start ) + body + pageText.slice( start + old.trim().length );
+}
+
+// tlImporter_applyKeptText
+// The Merged box of a marked merge back into the page. The box shows no <list> tags, so they
+// come from the page: around the whole list where they stand there, none where it has none.
+function tlImporter_applyKeptText( pageText, text ) {
+    var body = tlImporter_tracklistBody( pageText );
+
+    if( tlImporter_withoutListTags( body ) === text ) return pageText;
+    if( !/<\/?list>/i.test( body ) ) return tlImporter_setTracklistBody( pageText, text );
+    if( /^<list>\s*\n(?:(?!<\/?list>)[\s\S])*\n<\/list>$/i.test( body ) ) {
+        return tlImporter_setTracklistBody( pageText, "<list>\n" + text + "\n</list>" );
+    }
+
+    return tlImporter_setTracklist( pageText, tlImporter_tracklistWikitext( text ) );
+}
+
 // tlImporter_needsListTag
 // MixesDB writes a tracklist as a "#" numbered list when every track is named, and as plain
 // lines inside <list> when it is not – the "#" in the TLE answer ARE that decision (same rule
@@ -2830,4 +2968,4 @@ function tlImporter_updateTlCategory( pageText, status ) {
 // The build stamp says WHICH copy runs. Tampermonkey keeps an @require per URL forever, so a
 // script installed before a push keeps the old file under the new ?v- URL; the console line is
 // the only way to tell from the page. Raise it with every change to this file.
-tlImporter_log( "merge_core.js loaded (build 25: marked additions from the SubMixes app)" );
+tlImporter_log( "merge_core.js loaded (build 27: marked additions leave every other line as it is)" );

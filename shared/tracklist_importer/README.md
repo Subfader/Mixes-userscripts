@@ -189,12 +189,20 @@ second tracklist but the page's own, with what Shazam heard added to it, and the
 rows are new. So nothing is matched by guess:
 
 - a `?` row gets the found name and keeps its cue and label
+- a found name the app sends in italics (`''Artist - Title (ID Rework)''`) keeps them
 - a track without a readable cue gets the found one
 - new tracks are inserted where the app has them; a `...` they fill up completely goes
-- every other row stays exactly as the page has it, wiki markup included (three-digit cues are
-  the exception: a find beyond minute 99 moves the whole list to them; and a long dash becomes
-  the plain hyphen, as in every merge)
-- **chaptered** pages are merged too
+- every other line stays exactly as the page has it: versions in round brackets, `#` numbering,
+  italics, long dashes, blank lines, `<list>` tags, the cues of the other tracks. Unlike every
+  other merge the result does not go through the Tracklist Editor's formatting; the editor is
+  only asked whether the list is complete. One exception: a new `...` in a numbered list takes
+  the `#` off that chapter's rows and puts the list into `<list>`, the way MixesDB writes a list
+  with gaps
+- a found cue is written like the closest cue in the same chapter. `[08]` stays `[08]` next to a
+  found `[106]`, and tracks without a cue get no `[??]`
+- a list whose last gap was filled keeps its form too: it is not renumbered with `#`
+- **chaptered** pages are merged too, and only the chapter with the finds changes
+- editing the Merged box afterwards updates the feedback, but does not reformat the box
 - edits made on the wiki since the app read the page win: a `?` somebody named keeps that name,
   a track somebody added is not added again. What has no place left is orange in the Candidate
   column
@@ -422,7 +430,8 @@ checked instead of guessed at. Where nothing could be measured the line says so 
   is deliberate – see above – but it means the merge adds little there beyond cues and labels
   for the tracks it recognized.
 - Every dash variant becomes a `-`, including one that was meant to stay: a title genuinely
-  written with an en dash loses it. Track titles that need one are rare enough that reading
+  written with an en dash loses it (not on a page the SubMixes app merges into, there only the
+  found tracks are cleaned). Track titles that need one are rare enough that reading
   every `–` as the separator it almost always is wins by far – but it is worth knowing when a
   title comes out looking odd.
 - Editing the Original or the Candidate box drops that box's colours until the next merge: they
@@ -430,7 +439,8 @@ checked instead of guessed at. Where nothing could be measured the line says so 
   line would mark the wrong words.
 - A re-merge shows the merge's reading of the two lists, not your keystrokes character for
   character – `#` numbering, `''` italics and blank lines are dropped by the parser, as they
-  always have been in these two columns.
+  always have been in these two columns. Tracks from the SubMixes app are the exception: there
+  both stay as the page has them.
 - The candidate travels in the link's URL fragment; the link must be followed normally
   (left/middle/ctrl-click) for it to arrive. Merge mode has no link and no fragment – what you
   paste is what it merges.
