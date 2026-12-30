@@ -2116,8 +2116,8 @@ function tlImporter_sameTracklists( merged_arr, candidate_arr, changed, original
  *   o  the row stands on the page exactly like this, and the r row right behind it (always together)
  *   r  says what the reader made of it: another name, and the corrected cue if there is one
  *   n  a new row, or a new "...", the page does not have
- *   x  a row of the page that goes: a "..." the new rows fill up completely, or a "..." / "?" the
- *      reader removed
+ *   x  a row of the page that goes: a "..." the new rows fill up completely, or any row the reader
+ *      removed ("...", "?" or a named track)
  *
  * That makes it a three-way merge: the p/u/c/m/v/o/x rows ARE the page as the app read it, so they are
  * aligned with the page as it is NOW (the edit form), and only the marked news is written. What
@@ -2451,14 +2451,17 @@ function tlImporter_mergeAdditions( originalText, candidateText, marks ) {
         }
     });
 
-    // A "?" the reader removed. Only while it still says nothing but its cue: somebody may have named
-    // it since. Not before all new rows are in, they are placed by the rows around them.
+    // A track the reader removed. Only while the row still reads as it did then: somebody may have
+    // named or corrected it since, or left a note (HTML comment, the app doesn't show those). Not
+    // before all new rows are in, they are placed by the rows around them.
     cand_arr.forEach(function( cand, i ){
         if( marks.charAt(i) !== "x" || cand.type !== "track" ) return;
 
         var row = placed[i];
 
-        if( row && tlImporter_isUnknownText( row.trackText ) && !row.label && String( row.cue || "" ) === String( cand.cue || "" ) ) {
+        if( row && ( tlImporter_normalizeDashes( row.raw ) === tlImporter_normalizeDashes( cand.raw )
+            || ( tlImporter_isUnknownText( row.trackText ) && tlImporter_isUnknownText( cand.trackText )
+                && !row.label && !cand.label && String( row.cue || "" ) === String( cand.cue || "" ) ) ) ) {
             merged.splice( merged.indexOf( row ), 1 );
             row._ti_removed = true;
             cand._ti_gone = true;
@@ -3305,4 +3308,4 @@ function tlImporter_updateTlCategory( pageText, status ) {
 // The build stamp says WHICH copy runs. Tampermonkey keeps an @require per URL forever, so a
 // script installed before a push keeps the old file under the new ?v- URL; the console line is
 // the only way to tell from the page. Raise it with every change to this file.
-tlImporter_log( "merge_core.js loaded (build 33: only the merged part gets its \"# \", no line text comes from the TLE any more)" );
+tlImporter_log( "merge_core.js loaded (build 34: tracks with a name can be removed, too)" );

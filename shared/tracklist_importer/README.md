@@ -196,7 +196,7 @@ the link says which rows are new. So nothing is matched by guess:
   their own. A part somebody changed on the page since the app read it stays as it is
 - new tracks are inserted where the app has them, also `?` rows you added there; a `...` they fill
   up completely goes
-- what you removed in the app goes: a `...`, or a `?` row that still says nothing but its cue. When
+- what you removed in the app goes: a `...`, or a track that still reads on the page as it did then. When
   you removed the cue of a named track, the track stays and gets `[??]`
 - every other line stays exactly as the page has it: versions in round brackets, `#` numbering,
   italics, long dashes, blank lines, `<list>` tags, the cues of the other tracks. Unlike every

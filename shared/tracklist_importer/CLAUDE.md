@@ -58,6 +58,9 @@ the link must carry the `x` / `o` rows (they are the anchors), the column does n
 `diffItems` carry `gone` (their line). Render the column through `tlImporter_shownItems()`, and put the
 rows back with `tlImporter_candidateWithGone()` before the box's text is merged again, or the marks no
 longer fit and the plain merge reformats the list. An `x` row the merge could NOT take out stays visible.
+Build 34 (2026-12-30, the app can remove any track): `x` also stands on named rows. They go only while
+the page's line (without `# `) is the same as the app read it, a corrected title, cue or an HTML comment keeps
+the row. No new letter, older copies just leave such rows in (orange).
 Known: the box prints text without italics INSIDE it, so merging a renamed track out of the box loses them.
 
 **A marked merge writes the news and nothing else (user rule, 2026-12-29).** Reported: the chip

@@ -77,7 +77,7 @@ The SubMixes app's green **Merge** chip opens a mix page's edit form with the tr
 Shazam found while the mix played. This script writes them into the page's current tracklist –
 `?` rows get their name, tracks without a cue get one, cues and
 track names you corrected in the app replace the page's, new tracks (found ones, and `?` rows you added in the
-app) go where they belong, gaps, `?` rows and cues you removed in the app go – and
+app) go where they belong, gaps, tracks and cues you removed in the app go – and
 opens **Show changes**, with the review block above the edit box. All other lines stay exactly as
 they are, also in the other chapters of a page. Only when the merged chapter has no `...` left, its
 tracks get a `#` in front and lose the `<list>` around them. Nothing is saved for you.

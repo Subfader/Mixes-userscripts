@@ -1300,6 +1300,35 @@ var tlImporterExamples_merge = [
         changed: true
     },
     {
+        // any track can be removed in the app (user request 2026-12-30), italics, label and all
+        name: "marked additions: removed tracks with a name",
+        original: "# [00] A - One\n# [20] ''B – Two'' (Dub) [Label]\n# [30] ? [Remix]\n# [40] C - Three\n# [??] D - Four\n# [60] E - Five",
+        candidate: "[00] A - One\n[20] ''B – Two'' (Dub) [Label]\n[30] ? [Remix]\n[40] C - Three\n[??] D - Four\n[60] E - Five",
+        adds: "pxxpxp",
+        expect: "# [00] A - One\n# [40] C - Three\n# [60] E - Five",
+        shown: "[00] A - One\n[40] C - Three\n[60] E - Five",
+        changed: true
+    },
+    {
+        // the reader took the track out and put a "?" of their own there
+        name: "marked additions: a new ? in the place of a removed track",
+        original: "[00] A - One\n[20] B - Two\n[40] C - Three",
+        candidate: "[00] A - One\n[20] B - Two\n[20] ?\n[40] C - Three",
+        adds: "pxnp",
+        expect: "[00] A - One\n[20] ?\n[40] C - Three",
+        changed: true
+    },
+    {
+        // a corrected title, another cue, an editor's note: what the reader took out read otherwise
+        name: "marked additions: removed tracks the page has changed since",
+        original: "[00] A - One\n[10] B - Two (Dub)\n[21] C - Three\n[30] D - Four<!-- sure -->\n[40] E - Five",
+        candidate: "[00] A - One\n[10] B - Two\n[20] C - Three\n[30] D - Four\n[40] E - Five",
+        adds: "pxxxp",
+        expect: "[00] A - One\n[10] B - Two (Dub)\n[21] C - Three\n[30] D - Four<!-- sure -->\n[40] E - Five",
+        changed: false,
+        unused: { cues: [], texts: [ 2, 3, 4 ], labels: [] }
+    },
+    {
         name: "marked additions: the removed ? was named on the page by now",
         original: "[00] A - One\n[20] Somebody - Else\n[40] B - Two",
         candidate: "[00] A - One\n[20] ?\n[40] B - Two",

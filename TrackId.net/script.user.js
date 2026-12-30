@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         TrackId.net (by Subfader)
 // @author       Subfader
-// @version      2026.12.30.5
+// @version      2026.12.30.7
 // @description  Change the look and behaviour of certain DJ culture related websites to help contributing to MixesDB, e.g. add copy-paste ready tracklists in wiki syntax.
 // @homepageURL  https://www.mixesdb.com/w/Help:MixesDB_userscripts
 // @supportURL   https://discord.com/channels/1258107262833262603/1261652394799005858
@@ -14,7 +14,7 @@
 // @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/mixesdb_modal/funcs.js?v-TrackId.net_4
 // @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/tracklist_editor/funcs.js?v-TrackId.net_20
 // @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/toolkit/funcs.js?v-TrackId.net_134
-// @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/tracklist_importer/merge_core.js?v-TrackId.net_33
+// @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/tracklist_importer/merge_core.js?v-TrackId.net_34
 // @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/tracklist_importer/funcs.js?v-TrackId.net_57
 // @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/page_creator/title_definitions.js?v_58
 // @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/page_creator/title_builder.js?v_92
@@ -39,7 +39,7 @@
  * after the frame opt-out below, so foreign frames stay untouched
  *
  * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
-var cacheVersion = 231,
+var cacheVersion = 232,
     scriptName = "TrackId.net";
 window.scriptName = scriptName; // toolkit.js reads this global directly
 window.cacheVersion = cacheVersion; // same reason: the @require'd shared files cache-bust their own CSS with it
@@ -172,6 +172,8 @@ const subfaderTrackIds = {
     "Lady Aya - Shake Your Body (Joey Negro Special Dubbb)": "{{Subfader IDs/Shake Your Body}}",
     "Alex Danilov - Filter D [Ibiza House Hotspots]": "Alex Danilov - Filter D [Housewax – 001]",
     "Oumou Sangaré - Diaraby Nene": "''Oumou Sangaré - Diaraby Nene (ID Rework)''",
+    "Anton Mayer - Golden Fields [Ibiza House Hotspots]": "Anton Mayer - Golden Fields [Housewax - 001]",
+    "DJ Ino - Dom Dom Jump [Satélite K]": "The Deep - Dom Dom Jump (Sax Mix)",
 };
 
 
@@ -3007,6 +3009,13 @@ function on_submitrequest() {
 
 /*
  * Changelog
+ *
+ * 2026.12.30.7
+ * Subfader Track IDs: "Anton Mayer - Golden Fields" gets the label [Housewax - 001], "DJ Ino -
+ * Dom Dom Jump [Satélite K]" is "The Deep - Dom Dom Jump (Sax Mix)".
+ *
+ * 2026.12.30.6
+ * Shared Tracklist Importer update (merge_core.js v34), nothing changes on trackid.net.
  *
  * 2026.12.30.5
  * Shared Tracklist Importer update (merge_core.js v33, tracklist_importer funcs.js v57), nothing
