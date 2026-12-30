@@ -204,3 +204,17 @@
   `pointer-events: none` and follows the height by itself.
 - Tested 2026-12-30 on a live edit page (CSS and observer injected, no save): a real mouse drag of
   the corner took text box and wrapper from 300 to 500 px. Not tested: the installed script.
+
+## Higher text box, toolbar button (2026.12.30.2)
+- WikiEditor's `resizingdragbar` module measures `#wpTextbox1` once and writes the height on
+  `.wikiEditor-ui-text`. `raiseTextBox()` waits for that inline height, then adds 250 px. Earlier it
+  would be overwritten.
+- The toolbar button uses `convertCues()` like the Tracklist Editor button, but NOT
+  `showInEditor()`: that one is for `#tlEditor-textarea`. Here `execCommand( "insertText" )`, so Cmd+Z
+  works and `input` fires (sync with the Tracklist Editor).
+- `findTracklistSection()` is a copy of `tlImporter_findTracklistSection()` in
+  `shared/tracklist_importer/merge_core.js`. Change both.
+- Registered after `ext.mixesdb.wiki-editor-custom-toolbar`, like in Paste Player URLs; which of
+  the two buttons comes first depends on the script order.
+- Tested 2026-12-30 on a local mock page (fake `mw` and toolbar): 450 -> 700 px, only the section's cues
+  changed, undo, notes without a section / without cues. Not tested: the real edit form.

@@ -2,8 +2,8 @@
 // @name         MixesDB (by Subfader)
 // @namespace    https://github.com/Subfader/Mixes-userscripts
 // @author       Subfader
-// @version      2026.12.30.1
-// @description  MixesDB tweaks. Hides the "Mark as patrolled" link. Search results page: hides the quick links box and lets the results use the full width. A search from the hearthis.at Upload Helper that lands on a mix page opens the editor and clicks "Paste player URL" (not on Fake/Repeat pages); with the popup option "Edit directly if only 1 search result" also when the search finds exactly one mix page. After the save it waits 1 s and clicks the Upload Helper popup's "Next" (popup option "Auto go to next", on by default). Tracklist Editor (edit pages and standalone): button "[mm] > [h:m:s]", repairs the quotes the editor breaks in rows like ? ("Lyrics"). Edit pages: the text box can be resized at its bottom right corner. Tells the SubMixes app on the same Mac when a mix page was saved.
+// @version      2026.12.30.2
+// @description  MixesDB tweaks. Hides the "Mark as patrolled" link. Search results page: hides the quick links box and lets the results use the full width. A search from the hearthis.at Upload Helper that lands on a mix page opens the editor and clicks "Paste player URL" (not on Fake/Repeat pages); with the popup option "Edit directly if only 1 search result" also when the search finds exactly one mix page. After the save it waits 1 s and clicks the Upload Helper popup's "Next" (popup option "Auto go to next", on by default). Tracklist Editor (edit pages and standalone): button "[mm] > [h:m:s]", repairs the quotes the editor breaks in rows like ? ("Lyrics"). Edit pages: the text box starts 250px higher and can be resized at its bottom right corner; button "[mm] > [h:m:s]" in its toolbar. Tells the SubMixes app on the same Mac when a mix page was saved.
 // @homepageURL  https://www.mixesdb.com/w/Help:MixesDB_userscripts
 // @supportURL   https://discord.com/channels/1258107262833262603/1261652394799005858
 // @updateURL    https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/MixesDB/script.user.js
@@ -1042,17 +1042,140 @@
         poll();
     };
 
+    /*
+     * Higher text box (edit pages)
+     *
+     * WikiEditor measures the text box once and writes that height on the div
+     * around it (see "Resizable text box"). Adding to the div after that is
+     * enough, the text box fills it.
+     */
+
+    const EXTRA_HEIGHT = 250; // px (user request)
+
+    const raiseTextBox = ( wrapper ) => {
+        // Already dragged by the user: that height counts.
+        if ( document.getElementById( "wpTextbox1" ).style.height ) return;
+        const before = wrapper.offsetHeight;
+        wrapper.style.height = before + EXTRA_HEIGHT + "px";
+        console.log( "[MixesDB] Text box: height " + before + " -> " + wrapper.offsetHeight + " px" );
+    };
+
+    /*
+     * Toolbar button "[mm] > [h:m:s]" (edit form of mix pages)
+     *
+     * The same conversion as the Tracklist Editor's button, but on the page's
+     * own text box, and only inside its "== Tracklist ==" section.
+     */
+
+    const TOOLBAR_BUTTON_ID = "mdbMinsToDur";
+
+    // The section's body: from the end of the "== Tracklist ==" line to the next
+    // heading or the first category. Copy of tlImporter_findTracklistSection() in
+    // shared/tracklist_importer/merge_core.js (this script loads no shared files).
+    const findTracklistSection = ( pageText ) => {
+        const head = /^[ \t]*==\s*Tracklist\s*==[ \t]*$/mi.exec( pageText );
+        if ( !head ) return null;
+        const start = head.index + head[ 0 ].length;
+        const next = /^[ \t]*(==[^=].*==[ \t]*|\[\[Category:[^\]]*\]\].*)$/mi.exec( pageText.slice( start ) );
+        return { start, end: next ? start + next.index : pageText.length };
+    };
+
+    const onToolbarMinsToDur = ( textarea ) => {
+        const tell = ( msg, type ) => {
+            logEditor( "toolbar:", msg );
+            mw.notify( msg, { title: "[mm] > [h:m:s]", type } );
+        };
+        const text = textarea.value;
+        const section = findTracklistSection( text );
+        if ( !section ) return tell( "This text has no \"== Tracklist ==\" section.", "warn" );
+
+        const result = convertCues( text.slice( section.start, section.end ) );
+        if ( !result.count ) return tell( "No cues to convert in the tracklist.", "info" );
+
+        const scrollTop = textarea.scrollTop;
+        const caret = textarea.selectionStart;
+        textarea.focus( { preventScroll: true } );
+        textarea.setSelectionRange( section.start, section.end );
+        // insertText keeps the browser's own undo (Cmd+Z) and fires "input", which
+        // the site needs to keep its Tracklist Editor in step. Setting the value
+        // does neither, so it is only the fallback.
+        const expected = text.slice( 0, section.start ) + result.text + text.slice( section.end );
+        document.execCommand( "insertText", false, result.text );
+        if ( textarea.value !== expected ) {
+            textarea.value = expected;
+            textarea.dispatchEvent( new Event( "input", { bubbles: true } ) );
+        }
+        textarea.setSelectionRange( caret, caret );
+        textarea.scrollTop = scrollTop;
+        logEditor( "toolbar: " + result.count + " cues converted to " + result.format );
+    };
+
+    const addToolbarButton = ( $textarea ) => {
+        const textarea = $textarea[ 0 ];
+        if ( !textarea || textarea.id !== "wpTextbox1" ) return;
+        if ( document.querySelector( '[rel="' + TOOLBAR_BUTTON_ID + '"]' ) ) return;
+        const groups = document.querySelectorAll( ".wikiEditor-ui-toolbar .section-main .group" );
+        const lastGroup = groups.length ? groups[ groups.length - 1 ].getAttribute( "rel" ) : "insert";
+        $textarea.wikiEditor( "addToToolbar", {
+            section: "main",
+            group: lastGroup,
+            tools: {
+                [ TOOLBAR_BUTTON_ID ]: {
+                    label: 'Tracklist: switch "[mm]" or "[mmm]" to "[h:mm]", e.g. "[155]" to "[2:35]"',
+                    filters: [ "body.ns-0" ], // mix pages, like the site's own tracklist buttons
+                    type: "button",
+                    oouiIcon: "nothing",
+                    action: { type: "callback", execute: () => onToolbarMinsToDur( textarea ) }
+                }
+            }
+        } );
+        const button = document.querySelector( '[rel="' + TOOLBAR_BUTTON_ID + '"]' );
+        if ( !button ) return logEditor( "toolbar: button not added (no mix page)" );
+        // Same markup as the site's text buttons ("[Cat]").
+        const icon = button.querySelector( ".oo-ui-iconElement-icon" );
+        const label = button.querySelector( ".oo-ui-labelElement-label" );
+        if ( icon ) icon.className = "fa fa-lg fa-nothing has-label";
+        if ( label ) label.textContent = "[mm] > [h:m:s]";
+        logEditor( "toolbar: button added" );
+    };
+
+    // Only after the site's own toolbar module, so our button lands behind its
+    // buttons: mw.hook runs its handlers in the order they were added, and also
+    // right away if the toolbar is there already.
+    const watchToolbar = () => {
+        let registered = false;
+        const register = () => {
+            if ( registered ) return;
+            registered = true;
+            mw.hook( "wikiEditor.toolbarReady" ).add( addToolbarButton );
+        };
+        waitFor( () => mw.loader && mw.loader.using && mw.hook,
+            () => mw.loader.using( "ext.mixesdb.wiki-editor-custom-toolbar" ).then( register, register ),
+            "toolbar: mw.loader never showed up – button not added" );
+        setTimeout( register, 5000 ); // in case that module never answers
+    };
+
     if ( IS_STANDALONE_EDITOR || [ "edit", "submit" ].includes( new URLSearchParams( location.search ).get( "action" ) ) ) {
         waitFor( () => document.querySelector( "li > " + DUR_TO_MINS_BUTTON ), addMinsToDurButton,
             "no " + DUR_TO_MINS_BUTTON + " on this page – button not added" );
         waitFor( () => window.jQuery && window.jQuery.ajaxPrefilter && window.jQuery, hookEditorApi,
             "no jQuery on this page – the editor's quotes are not repaired" );
     }
+    if ( !IS_STANDALONE_EDITOR && [ "edit", "submit" ].includes( new URLSearchParams( location.search ).get( "action" ) ) ) {
+        waitFor( () => {
+            const wrapper = document.querySelector( ".wikiEditor-ui-text" );
+            return wrapper && wrapper.style.height && wrapper.querySelector( "#wpTextbox1" ) && wrapper;
+        }, raiseTextBox, "no WikiEditor on this page – text box height unchanged" );
+        whenReady( watchToolbar );
+    }
 
 })();
 
 /*
  * ## Changelog
+ * 2026.12.30.2  Edit pages: the text box starts 250px higher. Mix pages: button
+ *               "[mm] > [h:m:s]" in the toolbar above it, changes only the cues in
+ *               the "== Tracklist ==" section.
  * 2026.12.30.1  Edit pages: the text box can be resized at its bottom right
  *               corner.
  * 2026.12.29.3  Mix pages: after a save the SubMixes app on the same Mac is told,

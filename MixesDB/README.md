@@ -2,7 +2,7 @@
 
 Tweaks for MixesDB itself.
 
-- **Runs on:** mixesdb.com/w/* – every page (patrol link), the search results page, edit pages (text box, Tracklist Editor),
+- **Runs on:** mixesdb.com/w/* – every page (patrol link), the search results page, edit pages (text box, toolbar, Tracklist Editor),
   the [standalone Tracklist Editor](https://www.mixesdb.com/tools/tracklist_editor/), and mix pages and their edit pages reached by a search from the
   [hearthis.at Upload Helper](../hearthis.at_Upload_Helper/)
 - **Install:** [script.user.js](https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/MixesDB/script.user.js)
@@ -23,8 +23,8 @@ results use the full width of the page instead of a narrow column.
 
 ### Resizable text box
 
-On edit pages, drag the bottom right corner of the text box to make it taller or smaller. The
-height is not remembered.
+On edit pages the text box starts 250px higher than usual. Drag the bottom right corner of the text box to make it taller or
+smaller. The height is not remembered.
 
 ### Minutes to h:m:s in the Tracklist Editor
 
@@ -51,6 +51,12 @@ are. The Tracklist Editor's **Undo** button takes it back.
 
 After the click the whole tracklist is selected, ready to copy – also when there was nothing to
 convert.
+
+### Minutes to h:m:s in the toolbar
+
+On edit pages of mixes, the toolbar above the text box gets the same **[mm] > [h:m:s]** button. It
+converts the cues right in the page text, but only in the `== Tracklist ==` section. Cmd+Z / Ctrl+Z
+in the text box takes it back.
 
 ### Repaired quotes in the Tracklist Editor
 
