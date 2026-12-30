@@ -75,8 +75,9 @@ this script is on every mix page anyway, which is why it carries the importer to
 
 The SubMixes app's green **Merge** chip opens a mix page's edit form with the tracks and cues
 Shazam found while the mix played. This script writes them into the page's current tracklist –
-`?` rows get their name, tracks without a cue get one, cues you
-corrected in the app replace the page's, new tracks go where they were heard – and
+`?` rows get their name, tracks without a cue get one, cues and
+track names you corrected in the app replace the page's, new tracks (found ones, and `?` rows you added in the
+app) go where they belong, gaps, `?` rows and cues you removed in the app go – and
 opens **Show changes**, with the review block above the edit box. All other lines stay exactly as
 they are, also in the other chapters of a page. Nothing is saved for you.
 Without this script the chip opens the plain edit form.

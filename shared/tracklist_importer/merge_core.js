@@ -2110,12 +2110,16 @@ function tlImporter_sameTracklists( merged_arr, candidate_arr, changed, original
  *   p  the row stands on the page exactly like this (raw page text, wiki markup included)
  *   u  the page has a "?" row here, the candidate names it (and may bring a cue)
  *   c  the page has this row without a readable cue, the candidate brings one
- *   m  the page has this row with another cue, the candidate brings the one the reader corrected
+ *   m  the page has this row with another cue, the candidate brings the one the reader corrected,
+ *      or [??] when the reader removed it
  *   v  like u, and the cue the page has there was corrected as well
+ *   o  the row stands on the page exactly like this, and the r row right behind it (always together)
+ *   r  says what the reader made of it: another name, and the corrected cue if there is one
  *   n  a new row, or a new "...", the page does not have
- *   x  a "..." of the page the new rows fill up completely - it goes
+ *   x  a row of the page that goes: a "..." the new rows fill up completely, or a "..." / "?" the
+ *      reader removed
  *
- * That makes it a three-way merge: the p/u/c/m/v/x rows ARE the page as the app read it, so they are
+ * That makes it a three-way merge: the p/u/c/m/v/o/x rows ARE the page as the app read it, so they are
  * aligned with the page as it is NOW (the edit form), and only the marked news is written. What
  * the guessing merge must not do is safe here: no page row is ever matched away or inserted
  * twice because its text carries wiki markup, and chaptered pages (";Part 1") work, because a
@@ -2125,6 +2129,7 @@ function tlImporter_sameTracklists( merged_arr, candidate_arr, changed, original
  * meantime keeps that name, a cue somebody wrote stays, a find somebody added is not added twice.
  * The exception is m/v: that cue is written over the page's, whatever it says by now - the link does
  * not say which one the reader corrected. The app reads the page right before it opens the link.
+ * With o/r it does say so: name, label and cue are each written only where the page still has the old one.
  * What cannot be placed is left out and shown orange in the Candidate column.
  *
  * ONLY THE NEWS IS WRITTEN. Every other line goes back out character for character: "#", italics,
@@ -2220,13 +2225,24 @@ function tlImporter_additionsScore( now, cand, mark ) {
 
 // tlImporter_additionsAlign
 // The best order-keeping pairing of the page's rows with the rows the app read (mark "n" has no
-// counterpart by definition). Returns the page row's index per candidate row, -1 = none.
+// counterpart by definition, "r" is the one of the "o" in front of it). Returns the page row's index per candidate row, -1 = none.
 function tlImporter_additionsAlign( now_arr, cand_arr, marks ) {
     var base = [],
         result = cand_arr.map(function(){ return -1; }),
         best = [], n, b;
 
-    cand_arr.forEach(function( cand, i ){ if( marks.charAt(i) !== "n" ) base.push( i ); });
+    cand_arr.forEach(function( cand, i ){ if( !/[nr]/.test( marks.charAt(i) ) ) base.push( i ); });
+
+    // The page is as the app read it (all its rows, each one possible in its place): then the order
+    // alone says which row is which. The scores can't tell when a "?" got the cue the next "?" had.
+    var rows = now_arr.map(function( row, at ){ return at; }).filter(function( at ){ return now_arr[at].type !== "blank"; });
+
+    if( rows.length === base.length && base.every(function( i, at ){
+        return tlImporter_additionsScore( now_arr[ rows[at] ], cand_arr[i], marks.charAt(i) );
+    }) ) {
+        base.forEach(function( i, at ){ result[i] = rows[at]; });
+        return result;
+    }
 
     for( n = 0; n <= now_arr.length; n++ ) {
         best.push( [] );
@@ -2275,11 +2291,50 @@ function tlImporter_additionsCue( cue, now_arr, format ) {
 
 // tlImporter_additionsValid
 // One known letter per row of the candidate, or the marks say nothing: then the caller falls
-// back to the plain merge.
+// back to the plain merge. "o" and "r" only come as a pair.
 function tlImporter_additionsValid( candidateText, marks ) {
     marks = String( marks || "" );
-    return /^[pucmvnx]+$/.test( marks ) && /[ucmvn]/.test( marks )
+    return /^(?:[pucmvnx]|or)+$/.test( marks ) && /[ucmvnxr]/.test( marks )
         && tlImporter_additionRows( candidateText ).length === marks.length;
+}
+
+// tlImporter_additionsRename
+// Writes what the reader typed for a page row (marks o + r). `was` = the row as the app read it, `cand` =
+// what they made of it. Part by part: somebody may have added a label or corrected the cue since,
+// that stays. Returns whether anything was written.
+function tlImporter_additionsRename( row, was, cand ) {
+    // the app doesn't show HTML comments, so `was` has none
+    var notes = ( row.trackText || "" ).match( /<!--.*?-->/g ) || [],
+        plain = function( text ){ return String( text || "" ).replace( /<!--.*?-->/g, " " ).replace( /\s+/g, " " ).trim(); },
+        // the line without cue and label, italics included: taking those off is news, too
+        name = function( line ){ return line.raw.replace( /^('*)\[[\d?:X]+\]\s*/i, "$1" ).replace( /\s*\[[^\]]*\]('*)$/, "$1" ); },
+        label = String( cand.label || "" ),
+        now = plain( row.trackText ),
+        isText = name( was ) !== name( cand ),
+        isLabel = String( was.label || "" ) !== label,
+        written = false;
+
+    if( isText && now === plain( was.trackText ) ) {
+        // verbatim, unless the page row has something the reader never saw
+        if( !notes.length && String( row.label || "" ) === String( was.label || "" ) ) {
+            row._ti_verbatim = cand.raw.replace( /^('*)\[[^\]]*\]\s*/, function( all, quotes ){ return cand.cue ? quotes : all; } );
+        }
+        row.trackText = [ cand.trackText ].concat( notes ).join( " " );
+        row.quotes = cand.quotes;
+        cand._ti_used.text = written = true;
+    } else if( isText && now !== plain( cand.trackText ) ) {
+        cand._ti_use.text = false; // named otherwise since
+    }
+
+    if( isLabel && String( row.label || "" ) === String( was.label || "" ) ) {
+        row.label = label || undefined;
+        cand._ti_used.label = written = true;
+    } else if( isLabel && String( row.label || "" ) !== label ) {
+        cand._ti_use.label = false;
+    }
+
+    if( written ) { row._ti_written = true; }
+    return written;
 }
 
 // tlImporter_mergeAdditions
@@ -2300,7 +2355,11 @@ function tlImporter_mergeAdditions( originalText, candidateText, marks ) {
         format = tlImporter_cueFormat( tracksOf( now_arr ) ) || tlImporter_cueFormat( tracksOf( cand_arr ) ),
         aligned = tlImporter_additionsAlign( now_arr, cand_arr, marks ),
         // the row of the merged list every candidate row ended up as (null = not placed)
-        placed = cand_arr.map(function( cand, i ){ return aligned[i] < 0 ? null : now_arr[ aligned[i] ]; }),
+        placed = cand_arr.map(function( cand, i ){
+            // the new name of a row belongs to the row in front of it
+            var at = aligned[ marks.charAt(i) === "r" ? i - 1 : i ];
+            return at < 0 ? null : now_arr[ at ];
+        }),
         taken = placed.filter(function( row ){ return row; });
 
     cand_arr.forEach(function( cand, i ){
@@ -2311,7 +2370,18 @@ function tlImporter_mergeAdditions( originalText, candidateText, marks ) {
         cand._ti_used = { cue: false, text: false, label: false };
 
         function writeCue() {
-            var isMoved = mark === "m" || mark === "v";
+            var isMoved = mark === "m" || mark === "v" || mark === "r";
+
+            // removed by the reader: the track stays, its cue is unknown from now on
+            if( isMoved && /^\?+$/.test( cand.cue || "" ) ) {
+                if( !tlImporter_isNumericCue( row.cue ) ) return;
+                row.cue = "??";
+                row._ti_written = true;
+                cand._ti_used.cue = true;
+                changes++;
+                return;
+            }
+
             if( !tlImporter_isNumericCue( cand.cue ) || ( tlImporter_isNumericCue( row.cue ) && !isMoved ) ) return;
 
             var cue = tlImporter_additionsCue( cand.cue, now_arr, tlImporter_additionsFormat( merged, merged.indexOf( row ), format ) );
@@ -2341,6 +2411,17 @@ function tlImporter_mergeAdditions( originalText, candidateText, marks ) {
             } else {
                 cand._ti_use.text = false; // named otherwise since, or gone
             }
+        } else if( mark === "r" ) {
+            var was = cand_arr[ i - 1 ];
+
+            if( !row || row.type !== "track" ) { cand._ti_use.text = false; return; }
+            if( tlImporter_additionsRename( row, was, cand ) ) { changes++; }
+
+            // the page's own cue comes along unchanged, unless the reader corrected or removed it
+            if( String( was.cue || "" ) !== String( cand.cue || "" ) ) {
+                if( tlImporter_sameCue( String( row.cue || "" ), String( was.cue || "" ) ) ) { writeCue(); }
+                else { cand._ti_use.cue = false; }
+            }
         } else if( mark === "c" ) {
             if( row && tlImporter_additionsSameTrack( row, cand ) ) { writeCue(); }
             else { cand._ti_use.cue = false; }
@@ -2367,11 +2448,33 @@ function tlImporter_mergeAdditions( originalText, candidateText, marks ) {
         }
     });
 
+    // A "?" the reader removed. Only while it still says nothing but its cue: somebody may have named
+    // it since. Not before all new rows are in, they are placed by the rows around them.
+    cand_arr.forEach(function( cand, i ){
+        if( marks.charAt(i) !== "x" || cand.type !== "track" ) return;
+
+        var row = placed[i];
+
+        if( row && tlImporter_isUnknownText( row.trackText ) && !row.label && String( row.cue || "" ) === String( cand.cue || "" ) ) {
+            merged.splice( merged.indexOf( row ), 1 );
+            row._ti_removed = true;
+            cand._ti_gone = true;
+            changes++;
+        } else if( !row ) {
+            cand._ti_gone = true; // somebody took it out on the page already
+        } else {
+            cand._ti_use.text = false;
+        }
+    });
+
     // The "..." rows last, when it is known which finds made it into the list.
     cand_arr.forEach(function( cand, i ){
         if( cand.type !== "gap" ) return;
 
         var mark = marks.charAt(i), k, at;
+
+        // somebody took it out on the page already
+        if( mark === "x" && !placed[i] ) { cand._ti_gone = true; }
 
         if( mark === "x" && placed[i] ) {
             // filled up - but only by finds that are really in there
@@ -2383,6 +2486,8 @@ function tlImporter_mergeAdditions( originalText, candidateText, marks ) {
                 if( cand_arr[k].type === "track" && !placed[k] ) return;
             }
             merged.splice( merged.indexOf( placed[i] ), 1 );
+            placed[i]._ti_removed = true;
+            cand._ti_gone = true;
             changes++;
         } else if( mark === "n" && i > 0 && placed[i-1] ) {
             // a new hole belongs right behind the row in front of it, and never next to another one
@@ -2413,6 +2518,8 @@ function tlImporter_mergeAdditions( originalText, candidateText, marks ) {
             // a new row is numbered the way the rows around it are
             var num = before ? row.num : tlImporter_additionsNumber( merged, at );
 
+            if( row._ti_verbatim !== undefined ) { return num + ( row.cue ? "[" + row.cue + "] " : "" ) + row._ti_verbatim; }
+
             // Only the cue is news: the rest of the line stays as the page has it, markup included.
             if( before && before.text === row.trackText && before.label === ( row.label || "" ) ) {
                 return num + "[" + row.cue + "] " + ( before.cue ? row.raw.replace( /^('*)\[[^\]]*\]\s*/, "$1" ) : row.raw );
@@ -2428,12 +2535,17 @@ function tlImporter_mergeAdditions( originalText, candidateText, marks ) {
         mergedText: mergedText,
         changed: changes > 0 && mergedText !== originalRaw,
         identical: false, // the sender never opens a link without news, so nobody asks
-        diffItems: cand_arr.map(function( cand ){
-            if( cand.type === "gap" ) return { type: "gap" };
-
-            return cand.type === "track"
+        // `gone` = the row's own line, on rows the Candidate column does not show: what the merge took
+        // out (x), and the old wording (o) above the reader's new one (r). They only tell the merge
+        // where things belong, see tlImporter_shownItems / tlImporter_candidateWithGone.
+        diffItems: cand_arr.map(function( cand, i ){
+            var item = cand.type === "gap" ? { type: "gap" }
+                : cand.type === "track"
                 ? { type: "track", cue: cand.cue || "", quotes: cand.quotes || "", text: cand.trackText || "", label: cand.label || "", use: cand._ti_use, used: cand._ti_used }
                 : { type: "track", cue: "", text: cand.raw, label: "" };
+
+            if( cand._ti_gone || marks.charAt(i) === "o" ) { item.gone = cand.line; }
+            return item;
         }),
         // Line for line what the page has: the Original box is what "Merge" reads when it is
         // pressed again, so a "#" or a blank line lost in it would be lost in the next result.
@@ -2441,7 +2553,7 @@ function tlImporter_mergeAdditions( originalText, candidateText, marks ) {
         originalItems: now_arr.filter(function( row ){
             return !tlImporter_isListTag( row.line );
         }).map(function( row ){
-            if( row.type === "gap" ) return { type: "gap" };
+            if( row.type === "gap" ) return { type: "gap", changed: { text: !!row._ti_removed } };
 
             var before = row._ti_before,
                 split = row._ti_written && row.num + tlImporter_textFromArr( [ {
@@ -2450,7 +2562,7 @@ function tlImporter_mergeAdditions( originalText, candidateText, marks ) {
 
             // only a changed row is shown in its parts, and only when they add up to the line
             if( !split ) {
-                return { type: "track", cue: "", text: row.line, label: "", changed: { text: !!row._ti_written } };
+                return { type: "track", cue: "", text: row.line, label: "", changed: { text: !!( row._ti_written || row._ti_removed ) } };
             }
 
             return {
@@ -2464,6 +2576,27 @@ function tlImporter_mergeAdditions( originalText, candidateText, marks ) {
         }),
         gapCheck: tlImporter_gapReading( merged.filter(function( row ){ return row.type === "track" || row.type === "gap"; }) )
     };
+}
+
+// tlImporter_shownItems
+// The rows the Candidate column shows: without those a marked merge took out.
+function tlImporter_shownItems( items ) {
+    return ( items || [] ).filter(function( item ){ return item.gone === undefined; });
+}
+
+// tlImporter_candidateWithGone
+// The way back: the Candidate box's text plus the rows it does not show, so that the marks (one per
+// row) fit again when it is merged once more. Only while the box still has as many rows as it was
+// given - otherwise nobody can say where they belong, and the text is returned as it is.
+function tlImporter_candidateWithGone( text, items ) {
+    items = items || [];
+
+    var rows = tlImporter_additionRows( text ),
+        next = 0;
+
+    if( rows.length !== tlImporter_shownItems( items ).length ) return text;
+
+    return items.map(function( item ){ return item.gone !== undefined ? item.gone : rows[ next++ ].line; }).join( "\n" );
 }
 
 // tlImporter_additionsInsert
@@ -2982,4 +3115,4 @@ function tlImporter_updateTlCategory( pageText, status ) {
 // The build stamp says WHICH copy runs. Tampermonkey keeps an @require per URL forever, so a
 // script installed before a push keeps the old file under the new ?v- URL; the console line is
 // the only way to tell from the page. Raise it with every change to this file.
-tlImporter_log( "merge_core.js loaded (build 28: marked additions can move a cue)" );
+tlImporter_log( "merge_core.js loaded (build 31: the Candidate column leaves out removed rows)" );

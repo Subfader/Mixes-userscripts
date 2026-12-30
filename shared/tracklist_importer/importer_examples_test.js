@@ -24,10 +24,12 @@ const source = [ "merge_core.js", "importer_examples.js" ]
 
 const [ tlImporter_merge, tlImporter_extractTracklist, tlImporter_tracklistWikitext,
         tlImporter_setTracklist, tlImporter_pageDurationSec,
+        tlImporter_shownItems, tlImporter_candidateWithGone, tlImporter_additionsValid,
         tlImporterExamples_merge, tlImporterExamples_pageText ] =
     ( 0, eval )( stubs + "\n" + source +
                  "\n;[ tlImporter_merge, tlImporter_extractTracklist, tlImporter_tracklistWikitext," +
                  " tlImporter_setTracklist, tlImporter_pageDurationSec," +
+                 " tlImporter_shownItems, tlImporter_candidateWithGone, tlImporter_additionsValid," +
                  " tlImporterExamples_merge, tlImporterExamples_pageText ]" );
 
 let failed = 0;
@@ -55,6 +57,15 @@ function unusedLines( diffItems, part ) {
     return out;
 }
 
+// boxLine
+// One row the way tlImporter_renderPre() prints it into the Candidate box.
+function boxLine( item ) {
+    if( item.type !== "track" ) return "...";
+
+    const q = item.quotes || "";
+    return ( item.cue ? "[" + item.cue + "] " : "" ) + q + item.text + ( item.label ? " [" + item.label + "]" : "" ) + q;
+}
+
 console.log( "\nMerge examples\n" );
 
 for( const c of tlImporterExamples_merge ) {
@@ -68,6 +79,23 @@ for( const c of tlImporterExamples_merge ) {
     // only cases that state one - identical is the strict reading of a no-change merge
     if( typeof c.identical === "boolean" ) {
         report( res.identical === c.identical, c.name + " [identical flag]", res.identical, c.identical );
+    }
+
+    // a marked merge: what the Candidate column shows, and the way back to the full list, which
+    // "Merge" and Live updates need (the marks count every row)
+    if( c.adds && tlImporter_additionsValid( c.candidate, c.adds ) ) {
+        const shown = tlImporter_shownItems( res.diffItems ).map( boxLine ).join( "\n" );
+
+        if( typeof c.shown === "string" ) report( shown === c.shown, c.name + " [candidate shown]", shown, c.shown );
+
+        const again = tlImporter_candidateWithGone( shown, res.diffItems ),
+              fits = tlImporter_additionsValid( again, c.adds ),
+              second = fits ? tlImporter_merge( c.original, again, { adds: c.adds } ).mergedText : null;
+
+        // mergedAgain: the box prints a row's text without the italics inside it, so a merge out of
+        // the box can differ there
+        const want = c.mergedAgain || res.mergedText;
+        report( second === want, c.name + " [merged again]", second, want );
     }
 
     if( c.unused ) {

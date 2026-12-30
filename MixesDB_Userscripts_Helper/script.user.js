@@ -2,7 +2,7 @@
 // @name         MixesDB Userscripts Helper (by Subfader)
 // @namespace    https://github.com/Subfader/Mixes-userscripts
 // @author       Subfader
-// @version      2026.12.29.3
+// @version      2026.12.30.3
 // @description  Change the look and behaviour of the MixesDB website to enable feature usable by other MixesDB userscripts.
 // @homepageURL  https://www.mixesdb.com/w/Help:MixesDB_userscripts
 // @supportURL   https://discord.com/channels/1258107262833262603/1293952534268084234
@@ -13,8 +13,8 @@
 // @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/global.js?v-MixesDB_Userscripts_Helper_18
 // @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/tracklist_editor/funcs.js?v-MixesDB_Userscripts_Helper_3
 // @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/toolkit/funcs.js?v-MixesDB_Userscripts_Helper_22
-// @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/tracklist_importer/merge_core.js?v-MixesDB_Userscripts_Helper_10
-// @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/tracklist_importer/funcs.js?v-MixesDB_Userscripts_Helper_11
+// @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/tracklist_importer/merge_core.js?v-MixesDB_Userscripts_Helper_13
+// @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/tracklist_importer/funcs.js?v-MixesDB_Userscripts_Helper_12
 // @match        https://www.mixesdb.com/*
 // @icon         https://www.google.com/s2/favicons?sz=64&domain=mixesdb.com
 // @noframes
@@ -811,6 +811,20 @@ d.ready(function () { // needs mw.config
 /* * * * * * * * * * * * * * * * * * * * * * * * * * * * *
  *
  * Changelog
+ *
+ * 2026.12.30.3
+ * Tracklist Importer, SubMixes app's "Merge" chip (merge_core.js v31): the Candidate column no longer
+ * lists gaps and "?" tracks you removed in the app, nor the old name of a track you renamed. Removed
+ * gaps are highlighted in the Original column.
+ *
+ * 2026.12.30.2
+ * Tracklist Importer, SubMixes app's "Merge" chip (merge_core.js v30): track names edited in the app
+ * replace the page's.
+ *
+ * 2026.12.30.1
+ * Tracklist Importer, SubMixes app's "Merge" chip (merge_core.js v29): takes what you removed in the
+ * app, too - gaps, "?" tracks, and the cue of a track (it becomes [??]). A "?" corrected to the cue
+ * the next "?" had is no longer mixed up with that one.
  *
  * 2026.12.29.3
  * Tracklist Importer: cues corrected in the SubMixes app ("Shift cue") replace the page's when its

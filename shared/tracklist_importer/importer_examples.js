@@ -1272,6 +1272,153 @@ var tlImporterExamples_merge = [
         changed: false
     },
     {
+        // A reader completed the list by hand in the app: two new "?" rows, and the hole is closed.
+        name: "marked additions: added cues, the gap is removed",
+        original: "[00] A - One\n[40] B - Two (Extended)\n...\n[60] C - Three",
+        candidate: "[00] A - One\n[40] B - Two (Extended)\n[45] ?\n[52] ?\n...\n[60] C - Three",
+        adds: "ppnnxp",
+        expect: "[00] A - One\n[40] B - Two (Extended)\n[45] ?\n[52] ?\n[60] C - Three",
+        changed: true,
+        unused: { cues: [], texts: [], labels: [] }
+    },
+    {
+        // x alone is news, too: the link of a reader who only took a gap out
+        name: "marked additions: nothing but a removed gap",
+        original: "# A - One\n...\n# B - Two\n...\n# C - Three",
+        candidate: "A - One\n...\nB - Two\n...\nC - Three",
+        adds: "pppxp",
+        expect: "# A - One\n...\n# B - Two\n# C - Three",
+        changed: true
+    },
+    {
+        // the "?" between two gaps goes, and with it the second gap
+        name: "marked additions: a removed ? row",
+        original: "[00] A - One\n...\n[20] ?\n...\n[40] ?\n[60] B - Two",
+        candidate: "[00] A - One\n...\n[20] ?\n...\n[40] ?\n[60] B - Two",
+        adds: "ppxxpp",
+        expect: "[00] A - One\n...\n[40] ?\n[60] B - Two",
+        changed: true
+    },
+    {
+        name: "marked additions: the removed ? was named on the page by now",
+        original: "[00] A - One\n[20] Somebody - Else\n[40] B - Two",
+        candidate: "[00] A - One\n[20] ?\n[40] B - Two",
+        adds: "pxp",
+        expect: "[00] A - One\n[20] Somebody - Else\n[40] B - Two",
+        changed: false,
+        unused: { cues: [], texts: [ 2 ], labels: [] }
+    },
+    {
+        // m / v with [??]: the reader removed the cue, the track stays (and v names it)
+        name: "marked additions: removed cues",
+        original: "# [00] A - One\n# [20] ''B – Two'' (Dub) [Label]\n# [40] ?\n# [60] C - Three",
+        candidate: "[00] A - One\n[??] ''B – Two'' (Dub) [Label]\n[??] X - Named\n[60] C - Three",
+        adds: "pmvp",
+        expect: "# [00] A - One\n# [??] ''B – Two'' (Dub) [Label]\n# [??] X - Named\n# [60] C - Three",
+        changed: true,
+        unused: { cues: [], texts: [], labels: [] }
+    },
+    {
+        // The next "?" gets the cue this one had: only the order of the rows tells them apart.
+        name: "marked additions: a ? moved to make room for the next ?",
+        original: "[23] ?\n[28] ?\n[??] ?\n[37] G - Seven",
+        candidate: "[23] ?\n[27] ?\n[28] ?\n[37] G - Seven",
+        adds: "pmmp",
+        expect: "[23] ?\n[27] ?\n[28] ?\n[37] G - Seven",
+        changed: true
+    },
+    {
+        // o + r: names the reader typed in the app. The rest of the list stays as it is, and so does
+        // the markup they left in. A long dash they typed becomes a hyphen, like in every candidate.
+        name: "marked additions: renamed tracks",
+        original: "# [00] A – One (Extended)\n# [05] ''Artisst - ? [Label]''\n# [10] ? [Hyperdub]\n# [15] {{Sample|x.mp3|C - Three}}\n# [20] ''D - Four''\n# [25] E - Five",
+        candidate: "[00] A – One (Extended)\n[05] ''Artisst - ? [Label]''\n[05] Artist - Title (12\" Mix) [Label]\n[10] ? [Hyperdub]\n[10] Burial – ''Archangel'' [Hyperdub]\n[15] {{Sample|x.mp3|C - Three}}\n[15] {{Sample|x.mp3|C - 3}}\n[20] ''D - Four''\n[20] D - Four\n[25] E - Five",
+        adds: "pororororp",
+        mergedAgain: "# [00] A – One (Extended)\n# [05] Artist - Title (12\" Mix) [Label]\n# [10] Burial - Archangel [Hyperdub]\n# [15] {{Sample|x.mp3|C - 3}}\n# [20] D - Four\n# [25] E - Five",
+        expect: "# [00] A – One (Extended)\n# [05] Artist - Title (12\" Mix) [Label]\n# [10] Burial - ''Archangel'' [Hyperdub]\n# [15] {{Sample|x.mp3|C - 3}}\n# [20] D - Four\n# [25] E - Five",
+        changed: true,
+        unused: { cues: [], texts: [], labels: [] }
+    },
+    {
+        // The cue moves with the name when the reader corrected or removed it; a list without cues gets none.
+        name: "marked additions: renamed tracks with a corrected and a removed cue",
+        original: "[00] A - One\n[05] B - Two\n[10] C - Three\n[??] D - Four",
+        candidate: "[00] A - One\n[05] B - Two\n[06] B - 2\n[10] C - Three\n[??] C - 3\n[??] D - Four\n[15] D - 4",
+        adds: "pororor",
+        expect: "[00] A - One\n[06] B - 2\n[??] C - 3\n[15] D - 4",
+        changed: true
+    },
+    {
+        name: "marked additions: a renamed track without a cue",
+        original: "<list>\nA - One\nB - Two\n...\nC - Three\n</list>",
+        candidate: "A - One\nB - Two\n808 State - Two [ZTT]\n...\nC - Three",
+        adds: "porpp",
+        expect: "<list>\nA - One\n808 State - Two [ZTT]\n...\nC - Three\n</list>",
+        changed: true
+    },
+    {
+        // Edits on the page win, part by part: the label somebody added stays, the row somebody else
+        // renamed keeps that name, and a cue they corrected as well.
+        name: "marked additions: renamed tracks the page has changed since",
+        original: "[00] A - One [New Label]\n[05] Somebody - Else\n[12] C - Three\n[20] D - 4",
+        candidate: "[00] A - One\n[00] A - 1\n[05] B - Two\n[05] B - 2\n[10] C - Three\n[11] C - 3\n[20] D - Four\n[20] D - 4",
+        adds: "orororor",
+        expect: "[00] A - 1 [New Label]\n[05] Somebody - Else\n[12] C - 3\n[20] D - 4",
+        changed: true,
+        unused: { cues: [ 6 ], texts: [ 4 ], labels: [] }
+    },
+    {
+        // only the label was typed, and an editor's comment the app doesn't show stays
+        name: "marked additions: a corrected label, a comment on the page",
+        original: "[00] A - One [Lable]\n[05] B - Two <!-- not sure -->",
+        candidate: "[00] A - One [Lable]\n[00] A - One [Label - CAT01]\n[05] B - Two\n[05] B - 2",
+        adds: "oror",
+        expect: "[00] A - One [Label - CAT01]\n[05] B - 2 <!-- not sure -->",
+        changed: true
+    },
+    {
+        // new rows and a gap next to a renamed one
+        name: "marked additions: new rows around a renamed track",
+        original: "[00] A - One\n...\n[20] B - Two\n...\n[40] C - Three",
+        candidate: "[00] A - One\n[10] X - New\n...\n[20] B - Two\n[20] B - 2\n[30] Y - New\n...\n[40] C - Three",
+        adds: "pnpornpp",
+        expect: "[00] A - One\n[10] X - New\n...\n[20] B - 2\n[30] Y - New\n...\n[40] C - Three",
+        changed: true
+    },
+    {
+        // Reported 2026-12-30: the Candidate column still listed the gaps and the "?" at 2:24 the
+        // reader had removed in the app. It shows what the merge made of the list.
+        name: "marked additions: removed rows leave the Candidate column",
+        original: ";Part 1\n[0:00] Patrick Specke - Naggin' Me [Desolat]\n[0:06] ?\n[0:10] ?\n...\n[0:16] Apollonia - Mercato\n[0:35] Jamie 3:26 & Cratebug - Hit It N Quit It\n...\n[0:44] Felipe Cobos - Control [The Hole]\n...\n[0:52] Nachtbraker - Alright [Dirt Crew]\n[1:01] ?\n[1:20] ?\n...\n[1:29] Mad Man Jaga - Hankuri [Dig This Way]\n[2:17] ?\n[2:22] ?\n[2:24] ?\n...\n[2:26] Paul Youx - Antidope [Nuphuture Traxx]\n[3:10] ''Bohannon - Let's Start The Dance (ID Version)''\n[3:12] ?\n...\n\n;Part 2\n[0:00] Belezamusica - Running Away (Seamus Haji Remix) [Soul Love]\n[0:04] ?\n...\n[0:09] Dirty Kicks - Intimate Friends [Hudd Traxx]",
+        candidate: ";Part 1\n[0:00] Patrick Specke - Naggin' Me [Desolat]\n[0:06] ?\n[0:10] ?\n...\n[0:16] Apollonia - Mercato\n[0:35] Jamie 3:26 & Cratebug - Hit It N Quit It\n...\n[0:46] Felipe Cobos - Control [The Hole]\n...\n[0:52] Nachtbraker - Alright [Dirt Crew]\n[1:01] ? (vocal)\n[1:20] ?\n[1:24] ?\n...\n[1:29] Mad Man Jaga - Hankuri [Dig This Way]\n[2:17] ?\n[2:21] ?\n[2:24] ?\n...\n[2:26] Paul Youx - Antidope [Nuphuture Traxx]\n[3:08] ''Bohannon - Let's Start The Dance (ID Version)''\n[3:12] Isaac Hayes - I Can't Turn Around (ID Rework)\n...\n;Part 2\n[0:00] Belezamusica - Running Away (Seamus Haji Remix) [Soul Love]\n[0:04] ?\n...\n[0:09] Dirty Kicks - Intimate Friends [Hudd Traxx]",
+        adds: "ppppxppxmxpupnxppmxxpmuxppppp",
+        expect: ";Part 1\n[0:00] Patrick Specke - Naggin' Me [Desolat]\n[0:06] ?\n[0:10] ?\n[0:16] Apollonia - Mercato\n[0:35] Jamie 3:26 & Cratebug - Hit It N Quit It\n[0:46] Felipe Cobos - Control [The Hole]\n[0:52] Nachtbraker - Alright [Dirt Crew]\n[1:01] ? (vocal)\n[1:20] ?\n[1:24] ?\n[1:29] Mad Man Jaga - Hankuri [Dig This Way]\n[2:17] ?\n[2:21] ?\n[2:26] Paul Youx - Antidope [Nuphuture Traxx]\n[3:08] ''Bohannon - Let's Start The Dance (ID Version)''\n[3:12] Isaac Hayes - I Can't Turn Around (ID Rework)\n\n;Part 2\n[0:00] Belezamusica - Running Away (Seamus Haji Remix) [Soul Love]\n[0:04] ?\n...\n[0:09] Dirty Kicks - Intimate Friends [Hudd Traxx]",
+        shown: ";Part 1\n[0:00] Patrick Specke - Naggin' Me [Desolat]\n[0:06] ?\n[0:10] ?\n[0:16] Apollonia - Mercato\n[0:35] Jamie 3:26 & Cratebug - Hit It N Quit It\n[0:46] Felipe Cobos - Control [The Hole]\n[0:52] Nachtbraker - Alright [Dirt Crew]\n[1:01] ? (vocal)\n[1:20] ?\n[1:24] ?\n[1:29] Mad Man Jaga - Hankuri [Dig This Way]\n[2:17] ?\n[2:21] ?\n[2:26] Paul Youx - Antidope [Nuphuture Traxx]\n[3:08] ''Bohannon - Let's Start The Dance (ID Version)''\n[3:12] Isaac Hayes - I Can't Turn Around (ID Rework)\n;Part 2\n[0:00] Belezamusica - Running Away (Seamus Haji Remix) [Soul Love]\n[0:04] ?\n...\n[0:09] Dirty Kicks - Intimate Friends [Hudd Traxx]",
+        changed: true,
+        unused: { cues: [], texts: [], labels: [] }
+    },
+    {
+        // A "?" somebody named since stays on the page, so the Candidate column keeps its row (orange);
+        // a gap that is gone from the page already is no news. The old wording of a renamed row is hidden.
+        name: "marked additions: what the Candidate column shows when the page has changed",
+        original: "[00] A - One\n[05] Somebody - Else\n[10] C - Three\n[20] D - Four",
+        candidate: "[00] A - One\n[00] A - 1\n[05] ?\n...\n[10] C - Three\n[20] D - Four",
+        adds: "orxxpp",
+        expect: "[00] A - 1\n[05] Somebody - Else\n[10] C - Three\n[20] D - Four",
+        shown: "[00] A - 1\n[05] ?\n[10] C - Three\n[20] D - Four",
+        changed: true,
+        unused: { cues: [], texts: [ 3 ], labels: [] }
+    },
+    {
+        // an r without its o is no mark at all
+        name: "marked additions: r only counts behind o",
+        original: "[00] A - One\n[05] B - Two",
+        candidate: "[00] A - One\n[05] B - Two",
+        adds: "pr",
+        expect: "[00] A - One\n[05] B - Two",
+        changed: false
+    },
+    {
         // marks that do not fit the rows are no marks: the plain merge answers
         name: "marked additions: wrong count falls back to the plain merge",
         original: "[00] A - One\n[05] ?\n[10] C - Three",

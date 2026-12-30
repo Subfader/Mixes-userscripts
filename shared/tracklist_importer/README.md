@@ -185,14 +185,19 @@ when you press Apply.
 ### Tracks found by the SubMixes app
 
 The green **Merge** chip in the SubMixes app opens the same edit form. Its candidate is not a
-second tracklist but the page's own, with what Shazam heard added to it, and the link says which
-rows are new. So nothing is matched by guess:
+second tracklist but the page's own, with what Shazam heard and what you changed in the app, and
+the link says which rows are new. So nothing is matched by guess:
 
 - a `?` row gets the found name and keeps its cue and label
 - a found name the app sends in italics (`''Artist - Title (ID Rework)''`) keeps them
 - a track without a readable cue gets the found one
 - a cue corrected in the app ("Shift cue") replaces the page's
-- new tracks are inserted where the app has them; a `...` they fill up completely goes
+- a track name edited in the app ("Edit track name") replaces the page's, name and `[Label]` each on
+  their own. A part somebody changed on the page since the app read it stays as it is
+- new tracks are inserted where the app has them, also `?` rows you added there; a `...` they fill
+  up completely goes
+- what you removed in the app goes: a `...`, or a `?` row that still says nothing but its cue. When
+  you removed the cue of a named track, the track stays and gets `[??]`
 - every other line stays exactly as the page has it: versions in round brackets, `#` numbering,
   italics, long dashes, blank lines, `<list>` tags, the cues of the other tracks. Unlike every
   other merge the result does not go through the Tracklist Editor's formatting; the editor is
@@ -207,6 +212,8 @@ rows are new. So nothing is matched by guess:
 - edits made on the wiki since the app read the page win: a `?` somebody named keeps that name,
   a track somebody added is not added again. What has no place left is orange in the Candidate
   column
+- the Candidate column leaves out what you removed in the app and the old name of a renamed track;
+  both are highlighted in the Original column
 
 ### On the edit form
 

@@ -42,7 +42,23 @@ read it, so it is a three-way merge and skips `tlImporter_mergeArrays()` altoget
 letters' meaning without the app: installed app versions keep sending them. Marks that do not fit
 the candidate's rows are ignored (plain merge), and so are they by older copies of this file.
 `m` / `v` (build 28, a cue the user corrected in the app) are the only letters that write over a
-cue the page already has.
+cue the page already has. Build 29 (2026-12-30, the app can remove lines) needed no new letter:
+`m` / `v` with a candidate cue `[??]` = the cue goes (row becomes `[??]`), `x` on a `?` row = the
+row goes, but only while it is still unknown, without a label and at the same cue; marks with
+nothing but `p` and `x` are valid now (older copies fall back to the plain merge there, which
+leaves the row in). `tlImporter_additionsAlign()` pairs row by row when the page has exactly the
+rows the app read: the scores alone paired `[27] ?` (moved from 28) wrongly when the next `?` got 28.
+Build 30 (2026-12-30, the app can edit any track name) added a PAIR: `o` = the page's row exactly as
+the app read it, `r` right behind it = the same row with the typed name (and its corrected cue, if
+any). Two rows, because the merge can only find the row by its old name, and because part by part
+(`tlImporter_additionsRename()`: text, label) only what the page still says is replaced. `r` without
+`o` in front is invalid (plain merge). Bare `?` rows the user names still travel as `u` / `v`.
+Build 31 (2026-12-30, reported: removed gaps and a removed `?` still stood in the Candidate column):
+the link must carry the `x` / `o` rows (they are the anchors), the column does not show them. Such
+`diffItems` carry `gone` (their line). Render the column through `tlImporter_shownItems()`, and put the
+rows back with `tlImporter_candidateWithGone()` before the box's text is merged again, or the marks no
+longer fit and the plain merge reformats the list. An `x` row the merge could NOT take out stays visible.
+Known: the box prints text without italics INSIDE it, so merging a renamed track out of the box loses them.
 
 **A marked merge writes the news and nothing else (user rule, 2026-12-29).** Reported: the chip
 turned "(Extended)" into "[Extended]" and reformatted every chapter. The merge was innocent, the

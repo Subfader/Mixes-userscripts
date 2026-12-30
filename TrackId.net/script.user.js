@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         TrackId.net (by Subfader)
 // @author       Subfader
-// @version      2026.12.29.5
+// @version      2026.12.30.3
 // @description  Change the look and behaviour of certain DJ culture related websites to help contributing to MixesDB, e.g. add copy-paste ready tracklists in wiki syntax.
 // @homepageURL  https://www.mixesdb.com/w/Help:MixesDB_userscripts
 // @supportURL   https://discord.com/channels/1258107262833262603/1261652394799005858
@@ -14,8 +14,8 @@
 // @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/mixesdb_modal/funcs.js?v-TrackId.net_4
 // @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/tracklist_editor/funcs.js?v-TrackId.net_20
 // @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/toolkit/funcs.js?v-TrackId.net_134
-// @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/tracklist_importer/merge_core.js?v-TrackId.net_28
-// @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/tracklist_importer/funcs.js?v-TrackId.net_54
+// @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/tracklist_importer/merge_core.js?v-TrackId.net_31
+// @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/tracklist_importer/funcs.js?v-TrackId.net_55
 // @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/page_creator/title_definitions.js?v_58
 // @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/page_creator/title_builder.js?v_92
 // @require      https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/shared/page_creator/tracklist_detector.js?v_13
@@ -3007,6 +3007,15 @@ function on_submitrequest() {
 
 /*
  * Changelog
+ *
+ * 2026.12.30.3
+ * Shared Tracklist Importer update (merge_core.js v31), nothing changes on trackid.net.
+ *
+ * 2026.12.30.2
+ * Shared Tracklist Importer update (merge_core.js v30), nothing changes on trackid.net.
+ *
+ * 2026.12.30.1
+ * Shared Tracklist Importer update (merge_core.js v29), nothing changes on trackid.net.
  *
  * 2026.12.29.5
  * Shared Tracklist Importer update (merge_core.js v28), nothing changes on trackid.net.

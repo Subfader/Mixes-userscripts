@@ -1063,8 +1063,8 @@ function tlImporter_clearStoredDiff() {
 // tlImporter_renderPre
 // One review column's <pre>: rows built from serialized items, each part (cue / text / label)
 // asked past partClass( item, part ), which answers a highlight class or "" for plain text.
-// Blanks were dropped by the parser and "..." gaps never carry text, so neither is ever
-// highlighted.
+// Blanks were dropped by the parser, and a "..." gap is highlighted in one case only: a marked
+// merge took it out of the original.
 function tlImporter_renderPre( items, partClass ) {
     var pre = $( '<pre class="mdb-tlImporter-pre"></pre>' );
 
@@ -1072,7 +1072,9 @@ function tlImporter_renderPre( items, partClass ) {
         if( i > 0 ) pre.append( document.createTextNode( "\n" ) );
 
         if( item.type !== "track" ) {
-            pre.append( document.createTextNode( "..." ) );
+            // highlighted only in a marked merge's Original column: the gap was taken out
+            var gapClass = item.changed ? partClass( item, "text" ) : "";
+            pre.append( gapClass ? $( "<span></span>" ).addClass( gapClass ).text( "..." ) : document.createTextNode( "..." ) );
             return;
         }
 
@@ -1289,7 +1291,7 @@ function tlImporter_fillMergedColumns( wrap, res, finalTl, feedback, keepText ) 
 
     // Candidate: green what the merge took over, orange what it could not place
     wrap.find( ".mdb-tlImporter-col-candidate .mdb-tlImporter-cand-body" ).first()
-        .replaceWith( tlImporter_handWrapBody( tlImporter_renderEditable( res.diffItems, function( item, p ) {
+        .replaceWith( tlImporter_handWrapBody( tlImporter_renderEditable( tlImporter_shownItems( res.diffItems ), function( item, p ) {
             if( item.used && item.used[ p ] === true ) return "mdb-tlImporter-used";
             if( item.use && item.use[ p ] === false ) return "mdb-tlImporter-unused";
             return "";
@@ -1344,8 +1346,11 @@ function tlImporter_reMergeRun( wrap ) {
     // Marked additions know their way around chapters. The marks hold as long as the Candidate
     // box still has the rows they were made for: a corrected spelling is fine, an added or a
     // struck row is not.
-    var stored = tlImporter_readStoredDiff() || {},
-        adds = stored.adds && tlImporter_additionsValid( candidate, stored.adds ) ? stored.adds : "",
+    // The rows the box does not show (what the reader removed in the app) go back in first.
+    var stored = tlImporter_readStoredDiff() || {};
+    if( stored.adds ) candidate = tlImporter_candidateWithGone( candidate, stored.items );
+
+    var adds = stored.adds && tlImporter_additionsValid( candidate, stored.adds ) ? stored.adds : "",
         origChapters = !adds && /^\s*;/m.test( original ),
         candChapters = !adds && /^\s*;/m.test( candidate );
 
@@ -2554,7 +2559,7 @@ function tlImporter_renderDiffView( data ) {
             .addClass( "mdb-tlImporter-col-candidate" )
             .append( handPasting
                 ? tlImporter_handPasteBody()
-                : tlImporter_handWrapBody( tlImporter_renderEditable( data.items, function( item, p ) {
+                : tlImporter_handWrapBody( tlImporter_renderEditable( tlImporter_shownItems( data.items ), function( item, p ) {
                     if( item.used && item.used[ p ] === true ) return "mdb-tlImporter-used";
                     if( item.use && item.use[ p ] === false ) return "mdb-tlImporter-unused";
                     return "";
@@ -2667,7 +2672,7 @@ function tlImporter_renderDiffView( data ) {
     // list ends where it ends instead of trailing a screen of empty box.
     var maxRows = Math.max(
         data.originalItems ? data.originalItems.length : 0,
-        data.items.length,
+        tlImporter_shownItems( data.items ).length,
         String( textarea.val() || "" ).split( "\n" ).length
     );
 
