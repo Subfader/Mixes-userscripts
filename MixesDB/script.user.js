@@ -2,8 +2,8 @@
 // @name         MixesDB (by Subfader)
 // @namespace    https://github.com/Subfader/Mixes-userscripts
 // @author       Subfader
-// @version      2026.12.29.3
-// @description  MixesDB tweaks. Hides the "Mark as patrolled" link. Search results page: hides the quick links box and lets the results use the full width. A search from the hearthis.at Upload Helper that lands on a mix page opens the editor and clicks "Paste player URL" (not on Fake/Repeat pages); with the popup option "Edit directly if only 1 search result" also when the search finds exactly one mix page. After the save it waits 1 s and clicks the Upload Helper popup's "Next" (popup option "Auto go to next", on by default). Tracklist Editor (edit pages and standalone): button "[mm] > [h:m:s]", repairs the quotes the editor breaks in rows like ? ("Lyrics"). Tells the SubMixes app on the same Mac when a mix page was saved.
+// @version      2026.12.30.1
+// @description  MixesDB tweaks. Hides the "Mark as patrolled" link. Search results page: hides the quick links box and lets the results use the full width. A search from the hearthis.at Upload Helper that lands on a mix page opens the editor and clicks "Paste player URL" (not on Fake/Repeat pages); with the popup option "Edit directly if only 1 search result" also when the search finds exactly one mix page. After the save it waits 1 s and clicks the Upload Helper popup's "Next" (popup option "Auto go to next", on by default). Tracklist Editor (edit pages and standalone): button "[mm] > [h:m:s]", repairs the quotes the editor breaks in rows like ? ("Lyrics"). Edit pages: the text box can be resized at its bottom right corner. Tells the SubMixes app on the same Mac when a mix page was saved.
 // @homepageURL  https://www.mixesdb.com/w/Help:MixesDB_userscripts
 // @supportURL   https://discord.com/channels/1258107262833262603/1261652394799005858
 // @updateURL    https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/MixesDB/script.user.js
@@ -64,7 +64,13 @@
         // !important stays as a safety net in case the site's rule gets more
         // specific later.
         SEARCH_PAGE + " .mw-search-results-container," +
-        SEARCH_PAGE + " .mw-search-results-info { width: inherit !important; }"
+        SEARCH_PAGE + " .mw-search-results-info { width: inherit !important; }",
+
+        // Edit pages: the corner to drag the text box taller or smaller.
+        // WikiEditor turns it off ("resize: none") for its own drag bar, which
+        // the site hides. The minimum keeps the box from being dragged to
+        // nothing. See "Resizable text box" for the box around it.
+        "textarea#wpTextbox1 { resize: vertical !important; min-height: 5em !important; }"
     ].join( "\n" );
 
     // At document-start <head> may not exist yet; <html> always does. A <style>
@@ -76,6 +82,37 @@
 
     // The standalone Tracklist Editor, the only page we run on that is no wiki page.
     const IS_STANDALONE_EDITOR = location.pathname.startsWith( "/tools/tracklist_editor" );
+
+
+    /*
+     * Resizable text box (edit pages)
+     *
+     * The corner itself is CSS (see above). WikiEditor wraps the text box in a
+     * div with a fixed height, so a dragged text box would run over whatever is
+     * below it. That div gets the height of the text box while it is dragged.
+     * Until then nothing is touched: the text box is "height: 100%" of the div,
+     * and WikiEditor's start height counts.
+     */
+
+    const syncTextBoxHeight = () => {
+        const textarea = document.getElementById( "wpTextbox1" );
+        if ( !textarea || !window.ResizeObserver ) return;
+        new ResizeObserver( () => {
+            // The browser writes the dragged height into the style attribute.
+            // None there = not dragged. The div is looked up each time, because
+            // WikiEditor adds it later.
+            const wrapper = textarea.closest( ".wikiEditor-ui-text" );
+            if ( !wrapper || !textarea.style.height ) return;
+            wrapper.style.height = textarea.offsetHeight + "px";
+        } ).observe( textarea );
+        console.log( "[MixesDB] Text box: resizable" );
+    };
+
+    if ( document.readyState === "loading" ) {
+        document.addEventListener( "DOMContentLoaded", syncTextBoxHeight, { once: true } );
+    } else {
+        syncTextBoxHeight();
+    }
 
 
     /*
@@ -1016,6 +1053,8 @@
 
 /*
  * ## Changelog
+ * 2026.12.30.1  Edit pages: the text box can be resized at its bottom right
+ *               corner.
  * 2026.12.29.3  Mix pages: after a save the SubMixes app on the same Mac is told,
  *               so it reads the page's tracklist again. Only in browsers in
  *               which the app has opened a MixesDB page.

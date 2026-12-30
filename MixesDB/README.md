@@ -2,7 +2,7 @@
 
 Tweaks for MixesDB itself.
 
-- **Runs on:** mixesdb.com/w/* – every page (patrol link), the search results page, edit pages (Tracklist Editor),
+- **Runs on:** mixesdb.com/w/* – every page (patrol link), the search results page, edit pages (text box, Tracklist Editor),
   the [standalone Tracklist Editor](https://www.mixesdb.com/tools/tracklist_editor/), and mix pages and their edit pages reached by a search from the
   [hearthis.at Upload Helper](../hearthis.at_Upload_Helper/)
 - **Install:** [script.user.js](https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/MixesDB/script.user.js)
@@ -20,6 +20,11 @@ is hidden.
 
 On the search results page the box of quick links next to the results is hidden, and the
 results use the full width of the page instead of a narrow column.
+
+### Resizable text box
+
+On edit pages, drag the bottom right corner of the text box to make it taller or smaller. The
+height is not remembered.
 
 ### Minutes to h:m:s in the Tracklist Editor
 

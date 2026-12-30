@@ -193,3 +193,14 @@
   nothing sent; newer revision -> the app (simulator) read the page again; reload -> nothing; app
   not running or permission missing -> one log line. Not tested: a real save, Tampermonkey,
   Firefox, Safari.
+
+## Resizable text box (2026.12.30.1)
+- WikiEditor sets `resize: none; height: 100%` on `#wpTextbox1` and a fixed inline height on its
+  wrapper `.wikiEditor-ui-text`; its own drag bar (`.ext-WikiEditor-ResizingDragBar-ns`) is
+  `display: none` on the site. So the CSS alone is not enough: the text box would overflow the
+  wrapper, hence the `ResizeObserver`.
+- Don't set the wrapper to `height: auto` instead: the text box then starts at 40 px (checked live).
+- The site's `.mixesdb-category-check-overlay` lies over the text box. It has
+  `pointer-events: none` and follows the height by itself.
+- Tested 2026-12-30 on a live edit page (CSS and observer injected, no save): a real mouse drag of
+  the corner took text box and wrapper from 300 to 500 px. Not tested: the installed script.
