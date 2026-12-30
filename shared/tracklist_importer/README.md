@@ -200,15 +200,21 @@ the link says which rows are new. So nothing is matched by guess:
   you removed the cue of a named track, the track stays and gets `[??]`
 - every other line stays exactly as the page has it: versions in round brackets, `#` numbering,
   italics, long dashes, blank lines, `<list>` tags, the cues of the other tracks. Unlike every
-  other merge the result does not go through the Tracklist Editor's formatting; the editor is
-  only asked whether the list is complete. One exception: a new `...` in a numbered list takes
+  other merge the result does not go through the Tracklist Editor's formatting (except for lists
+  without gaps, see below); the editor is only asked whether the list is complete. One exception: a new `...` in a numbered list takes
   the `#` off that chapter's rows and puts the list into `<list>`, the way MixesDB writes a list
   with gaps
 - a found cue is written like the closest cue in the same chapter. `[08]` stays `[08]` next to a
   found `[106]`, and tracks without a cue get no `[??]`
-- a list whose last gap was filled keeps its form too: it is not renumbered with `#`
+- a tracklist **without any gap** (`...`) that is not numbered yet goes through the Tracklist Editor's
+  **Standard** formatting: every track gets its `#`, the `<list>` tags go, and versions, labels and
+  italics are written the way the editor writes them. On a chaptered page no chapter may have a gap
+  left. Notes above or below the list stay. The same happens on **Apply** when you delete the last
+  `...` in the Merged box. It is left out when a comment has a line of its own inside the list, and
+  for a single track
 - **chaptered** pages are merged too, and only the chapter with the finds changes
-- editing the Merged box afterwards updates the feedback, but does not reformat the box
+- editing the Merged box afterwards updates the feedback, but does not reformat the box (unless the
+  tracklist got the Standard formatting already)
 - edits made on the wiki since the app read the page win: a `?` somebody named keeps that name,
   a track somebody added is not added again. What has no place left is orange in the Candidate
   column

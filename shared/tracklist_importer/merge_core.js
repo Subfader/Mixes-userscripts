@@ -2137,6 +2137,8 @@ function tlImporter_sameTracklists( merged_arr, candidate_arr, changed, original
  * the callers must NOT replace it with the TLE API's answer, which rewrites lines nobody touched
  * ("(Extended)" -> "[Extended]", "(Original Mix)" and even a label dropped, every chapter
  * renumbered). They ask the API for its verdict only.
+ * The one exception: a list without any "..." that is not numbered yet. It gets the TLE's Standard
+ * formatting, because that is how MixesDB writes such a list - see tlImporter_standardParts().
  *
  * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
 
@@ -3040,12 +3042,115 @@ function tlImporter_setTracklistBody( pageText, body ) {
     return pageText.slice( 0, start ) + body + pageText.slice( start + old.trim().length );
 }
 
+// tlImporter_outsideList
+// What stands in the Tracklist section above and below the list: an editor's note, a comment. The
+// TLE takes every line for a track ("# Some Words"), so these must not be sent to it.
+// { before, after } as text without <list> tags, "" = nothing there. null = such a line stands in
+// the MIDDLE of the list, then nobody can say what goes where.
+function tlImporter_outsideList( body ) {
+    var lines = String( body || "" ).split( /\r?\n/ ),
+        hasTags = lines.some( tlImporter_isListTag ),
+        hasNumbers = lines.some(function( line ){ return /^\s*#/.test( line ); }),
+        inList = false,
+        first = -1, last = -1;
+
+    var isPart = lines.map(function( line, i ){
+        var part;
+
+        if( tlImporter_isListTag( line ) ) {
+            inList = !/\//.test( line );
+            part = true;
+        } else {
+            part = inList || /^\s*[#;]/.test( line )
+                // no tags and no numbers: there is nothing to tell a note from a track by
+                || ( !hasTags && !hasNumbers && /\S/.test( line ) && !/^\s*<.*>\s*$/.test( line ) )
+                // numbered chapters next to a plain one
+                || ( !hasTags && hasNumbers && /^\s*'*(\[[\d?X:]+\]|\?|\.\.\.\s*$)|\S - \S/i.test( line ) );
+        }
+
+        if( part ) { if( first < 0 ) { first = i; } last = i; }
+        return part;
+    });
+
+    if( first < 0 ) return { before: "", after: "" };
+
+    for( var i = first; i < last; i++ ) {
+        if( !isPart[i] && lines[i].trim() ) return null;
+    }
+
+    return {
+        before: lines.slice( 0, first ).join( "\n" ).trim(),
+        after: lines.slice( last + 1 ).join( "\n" ).trim()
+    };
+}
+
+// tlImporter_splitOutside
+// A box's text (no <list> tags) taken apart by what tlImporter_outsideList() found on the page.
+// null when those lines are not there (any more).
+function tlImporter_splitOutside( text, outside ) {
+    if( outside === null ) return null;
+
+    var before = outside && outside.before || "",
+        after = outside && outside.after || "";
+
+    text = String( text || "" ).trim();
+    if( text.indexOf( before ) !== 0 ) return null;
+    text = text.slice( before.length );
+    if( after && text.slice( -after.length ) !== after ) return null;
+
+    return { before: before, list: text.slice( 0, text.length - after.length ).trim(), after: after };
+}
+
+// tlImporter_standardParts
+// Does the result of a marked merge go through the TLE's "Standard" after all? Yes when the whole
+// list has no "..." (any more) and tracks without "# ": MixesDB writes a list without gaps numbered
+// and without <list>. `list` is the text for the API, `tracks` the number of rows it has to answer.
+// null = no: a gap is left, every track is numbered already (then "only the news is written" holds),
+// or a line in there is no track and the TLE would make one of it.
+function tlImporter_standardParts( body, outside ) {
+    var parts = tlImporter_splitOutside( tlImporter_withoutListTags( body ), outside );
+
+    if( !parts ) return null;
+
+    var rows = tlImporter_additionRows( parts.list ),
+        tracks = rows.filter(function( row ){ return row.type === "track"; });
+
+    if( rows.some(function( row ){
+        return row.type === "gap" || row.type === "other" || /^(\.{2,}|\u2026)$/.test( row.raw );
+    }) ) return null;
+
+    if( tracks.every(function( row ){ return row.num; }) ) return null;
+
+    parts.tracks = tracks.length;
+    return parts;
+}
+
+// tlImporter_standardText
+// The API's answer as the new section body. "" when it is not what was asked for: no answer, a row
+// lost, or not numbered (the TLE leaves a single track plain) - the merge's own text stays then.
+function tlImporter_standardText( parts, answer ) {
+    if( !parts ) return "";
+
+    var text = String( answer || "" ).replace( /\r/g, "" ).trim(),
+        numbered = text.split( "\n" ).filter(function( line ){ return /^\s*#/.test( line ); }).length;
+
+    if( !text || tlImporter_needsListTag( text ) || numbered !== parts.tracks ) {
+        tlImporter_log( "no gaps, but the TLE's answer is not a numbered list of " + parts.tracks + " track(s) - keeping the lines as they are" );
+        return "";
+    }
+
+    return ( parts.before ? parts.before + "\n\n" : "" ) + text + ( parts.after ? "\n\n" + parts.after : "" );
+}
+
 // tlImporter_applyKeptText
 // The Merged box of a marked merge back into the page. The box shows no <list> tags, so they
 // come from the page: around the whole list where they stand there, none where it has none.
+// A list that is numbered now loses them.
 function tlImporter_applyKeptText( pageText, text ) {
-    var body = tlImporter_tracklistBody( pageText );
+    var body = tlImporter_tracklistBody( pageText ),
+        parts = tlImporter_splitOutside( text, tlImporter_outsideList( body ) );
 
+    if( parts && parts.list && !tlImporter_needsListTag( parts.list ) ) return tlImporter_setTracklistBody( pageText, text );
     if( tlImporter_withoutListTags( body ) === text ) return pageText;
     if( !/<\/?list>/i.test( body ) ) return tlImporter_setTracklistBody( pageText, text );
     if( /^<list>\s*\n(?:(?!<\/?list>)[\s\S])*\n<\/list>$/i.test( body ) ) {
@@ -3115,4 +3220,4 @@ function tlImporter_updateTlCategory( pageText, status ) {
 // The build stamp says WHICH copy runs. Tampermonkey keeps an @require per URL forever, so a
 // script installed before a push keeps the old file under the new ?v- URL; the console line is
 // the only way to tell from the page. Raise it with every change to this file.
-tlImporter_log( "merge_core.js loaded (build 31: the Candidate column leaves out removed rows)" );
+tlImporter_log( "merge_core.js loaded (build 32: a marked merge without gaps gets numbered and loses its <list>)" );

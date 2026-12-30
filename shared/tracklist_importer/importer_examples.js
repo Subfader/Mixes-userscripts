@@ -1472,3 +1472,105 @@ var tlImporterExamples_pageText = [
         expect: "== File details ==\n\nfoo\n\n== Tracklist ==\n\n<list>\n[00] A - One\n[10] B - Two\n</list>\n\n== Notes ==\n\nbar"
     }
 ];
+
+// tlImporterExamples_standard
+// A marked merge that leaves no "..." behind goes through the TLE's Standard: "# " in front, no
+// <list> around it. `sent` is what the API is asked for (null = nothing is sent, the lines stay as
+// they are), `answer` what it said to exactly that on 2026-12-30.
+var tlImporterExamples_standard = [
+    {
+        name: "the last gap is filled",
+        pageText: "== Tracklist ==\n\n<list>\n[00] A One - Foo (Extended Mix)\n...\n[10] C Three - Baz [Lab - 01]\n</list>\n\n[[Category:2020]]",
+        candidate: "[00] A One - Foo (Extended Mix)\n[05] B Two - Bar\n...\n[10] C Three - Baz [Lab - 01]",
+        adds: "pnxp",
+        sent: "[00] A One - Foo (Extended Mix)\n[05] B Two - Bar\n[10] C Three - Baz [Lab - 01]",
+        answer: "# [00] A One - Foo (Extended Mix)\n# [05] B Two - Bar\n# [10] C Three - Baz [Lab - 01]",
+        expect: "== Tracklist ==\n\n# [00] A One - Foo (Extended Mix)\n# [05] B Two - Bar\n# [10] C Three - Baz [Lab - 01]\n\n[[Category:2020]]"
+    },
+    {
+        name: "a gap is left",
+        pageText: "== Tracklist ==\n\n<list>\n[00] A One - Foo\n[05] ?\n...\n[10] C Three - Baz\n</list>",
+        candidate: "[00] A One - Foo\n[05] B Two - Bar\n...\n[10] C Three - Baz",
+        adds: "pupp",
+        sent: null,
+        expect: "== Tracklist ==\n\n<list>\n[00] A One - Foo\n[05] B Two - Bar\n...\n[10] C Three - Baz\n</list>"
+    },
+    {
+        // numbered already: nothing to do for the TLE, and it would rewrite lines nobody touched
+        name: "a numbered list stays as it is",
+        pageText: "== Tracklist ==\n\n# [00] A – One (Extended)\n# [05] ?\n",
+        candidate: "[00] A – One (Extended)\n[05] B Two - Bar",
+        adds: "pu",
+        sent: null,
+        expect: "== Tracklist ==\n\n# [00] A – One (Extended)\n# [05] B Two - Bar\n"
+    },
+    {
+        name: "a gap in another chapter",
+        pageText: "== Tracklist ==\n;Part 1\n<list>\n[00] A One - Foo\n...\n</list>\n\n;Part 2\n<list>\n[00] C Three - Baz\n...\n</list>",
+        candidate: ";Part 1\n[00] A One - Foo\n[05] B Two - Bar\n...\n;Part 2\n[00] C Three - Baz\n...",
+        adds: "ppnxppp",
+        sent: null,
+        expect: "== Tracklist ==\n;Part 1\n<list>\n[00] A One - Foo\n[05] B Two - Bar\n</list>\n\n;Part 2\n<list>\n[00] C Three - Baz\n...\n</list>"
+    },
+    {
+        // every chapter loses its own <list>
+        name: "chapters, a note below the list",
+        pageText: "== Tracklist ==\n;Part 1\n# [00] A One - Foo\n# [05] B Two - Bar\n\n;Part 2\n<list>\n[00] C Three - Baz\n...\n</list>\nSome words about it",
+        candidate: ";Part 1\n[00] A One - Foo\n[05] B Two - Bar\n;Part 2\n[00] C Three - Baz\n[05] D - Four\n...\nSome words about it",
+        adds: "pppppnxp",
+        sent: ";Part 1\n# [00] A One - Foo\n# [05] B Two - Bar\n\n;Part 2\n[00] C Three - Baz\n[05] D - Four",
+        answer: ";Part 1\n# [00] A One - Foo\n# [05] B Two - Bar\n\n;Part 2\n# [00] C Three - Baz\n# [05] D - Four",
+        expect: "== Tracklist ==\n;Part 1\n# [00] A One - Foo\n# [05] B Two - Bar\n\n;Part 2\n# [00] C Three - Baz\n# [05] D - Four\n\nSome words about it"
+    },
+    {
+        // the TLE would number the comment
+        name: "a comment line inside the list",
+        pageText: "== Tracklist ==\n<list>\n[00] A One - Foo\n<!-- a note -->\n[05] ?\n</list>",
+        candidate: "[00] A One - Foo\n<!-- a note -->\n[05] B Two - Bar",
+        adds: "ppu",
+        sent: null,
+        expect: "== Tracklist ==\n<list>\n[00] A One - Foo\n<!-- a note -->\n[05] B Two - Bar\n</list>"
+    },
+    {
+        // the TLE leaves a single track without a number (and drops its cue)
+        name: "an answer that is no numbered list",
+        pageText: "== Tracklist ==\n<list>\n[00] ?\n</list>",
+        candidate: "[00] A One - Foo",
+        adds: "u",
+        sent: "[00] A One - Foo",
+        answer: "A One - Foo",
+        expect: "== Tracklist ==\n<list>\n[00] A One - Foo\n</list>"
+    },
+    {
+        name: "the API is down",
+        pageText: "== Tracklist ==\n<list>\n[00] ?\n[05] B Two - Bar\n</list>",
+        candidate: "[00] A One - Foo\n[05] B Two - Bar",
+        adds: "up",
+        sent: "[00] A One - Foo\n[05] B Two - Bar",
+        answer: "",
+        expect: "== Tracklist ==\n<list>\n[00] A One - Foo\n[05] B Two - Bar\n</list>"
+    }
+];
+
+// tlImporterExamples_kept
+// Apply after a marked merge: the Merged box (it shows no <list> tags) back into the page.
+var tlImporterExamples_kept = [
+    {
+        name: "numbered: the <list> goes",
+        pageText: "== Tracklist ==\n\n<list>\n[00] A - One\n...\n[10] B - Two\n</list>\n\n[[Category:2020]]",
+        text: "# [00] A - One\n# [10] B - Two",
+        expect: "== Tracklist ==\n\n# [00] A - One\n# [10] B - Two\n\n[[Category:2020]]"
+    },
+    {
+        name: "numbered, with a note below the list",
+        pageText: "== Tracklist ==\n<list>\n[00] A - One\n...\n</list>\nSome words",
+        text: "# [00] A - One\n# [10] B - Two\n\nSome words",
+        expect: "== Tracklist ==\n# [00] A - One\n# [10] B - Two\n\nSome words"
+    },
+    {
+        name: "not numbered: the <list> stays",
+        pageText: "== Tracklist ==\n<list>\n[00] A - One\n...\n</list>",
+        text: "[00] A - 1\n...",
+        expect: "== Tracklist ==\n<list>\n[00] A - 1\n...\n</list>"
+    }
+];

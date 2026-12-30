@@ -96,6 +96,20 @@ function tlImporter_durationSec() {
     return isFinite( sec ) && sec > 0 ? sec : 0;
 }
 
+// tlImporter_keepsText
+// Is the Merged box of this block only checked by the TLE, never rewritten? So after a marked merge
+// (tlImporter_mergeAdditions), but not when its result went through the TLE's Standard already.
+function tlImporter_keepsText( data ) {
+    return data.keepText === undefined ? !!data.adds : data.keepText;
+}
+
+// tlImporter_hasOutside
+// Is there text above or below the list (tlImporter_outsideList)? The box shows it, so the box must
+// never be reformatted as a whole: the TLE would number that text as a track.
+function tlImporter_hasOutside( outside ) {
+    return !!( outside && ( outside.before || outside.after ) );
+}
+
 // tlImporter_mergeOptions
 // What the merge needs beyond the two texts. One builder, so the link builder, the Report and
 // the edit page cannot drift apart on it.
@@ -1370,11 +1384,20 @@ function tlImporter_reMergeRun( wrap ) {
     // the one TLE call: it decides the "#" numbering and hands back the verdict the
     // "Tracklist:" category follows when Apply writes. Skipped when the merge took nothing -
     // the result is the original, which the page already knows about
-    // A marked merge takes the verdict only: its text is final (see tlImporter_mergeAdditions).
+    // A marked merge takes the verdict only: its text is final (see tlImporter_mergeAdditions) -
+    // unless it has no gaps and is not numbered yet (tlImporter_standardParts).
+    var keepText = !!adds;
+
     if( res.changed ) {
-        var api = apiTracklist( res.mergedText, "standard" );
+        var parts = adds ? tlImporter_standardParts( res.mergedText, stored.outside ) : null,
+            api = apiTracklist( parts ? parts.list : res.mergedText, "standard" ),
+            standard = tlImporter_standardText( parts, api.text );
 
         if( !adds ) finalTl = api.text || res.mergedText;
+        if( standard ) {
+            finalTl = standard;
+            keepText = tlImporter_hasOutside( stored.outside );
+        }
         status = api.feedback && api.feedback.status ? api.feedback.status : "";
         feedback = api.feedback || null;
     }
@@ -1382,13 +1405,14 @@ function tlImporter_reMergeRun( wrap ) {
     var note = res.changed ? ""
         : "The merge took nothing from the Candidate box - the Original already holds everything it says.";
 
-    tlImporter_fillMergedColumns( wrap, res, finalTl, feedback, !!adds );
+    tlImporter_fillMergedColumns( wrap, res, finalTl, feedback, keepText );
     tlImporter_handNote( wrap, note );
 
     // the stored block has to describe what is on screen now, or "Show changes" brings the
     // merge before this one back. Everything that is a READING of the block (mode, hand,
     // chapters) is carried over - a re-merge does not change which of them this block is.
     stored.adds = adds;
+    stored.keepText = keepText;
     stored.items = res.diffItems;
     stored.originalItems = res.originalItems;
     stored.mergedTl = finalTl;
@@ -2475,7 +2499,7 @@ function tlImporter_renderDiffView( data ) {
 
     // A marked merge kept every line of the page as it was. Correcting one of them here must not
     // send the others through the TLE's formatting: the box is checked, never rewritten.
-    textarea.data( "mdbTlboxKeepText", !!data.adds );
+    textarea.data( "mdbTlboxKeepText", tlImporter_keepsText( data ) );
 
     // the chaptered case arrives with an empty box on purpose - a placeholder is what tells
     // the reader that, and it disappears the moment they start writing
@@ -2660,7 +2684,7 @@ function tlImporter_renderDiffView( data ) {
     fixTLbox( data.feedback && data.feedback.text ? data.feedback : null, tlWrapper.get( 0 ), false );
 
     // fixTLbox() evens out double spaces - not in a list whose lines stay as the page has them
-    if( data.adds ) textarea.val( data.mergedTl || "" ).data( "mdbTlboxKnown", textarea.val() );
+    if( tlImporter_keepsText( data ) ) textarea.val( data.mergedTl || "" ).data( "mdbTlboxKnown", textarea.val() );
 
     // once directly, without waiting for the observer's microtask
     tlImporter_flattenFeedbackList( tlWrapper );
@@ -2864,7 +2888,9 @@ function tlImporter_applyNow( button, tl ) {
         // Not after a marked merge, which leaves the page's own dashes alone.
         text = $.trim( tl.val() || "" );
 
-    if( tl.data( "mdbTlboxKeepText" ) !== true ) text = tlImporter_normalizeDashes( text );
+    var keepText = tl.data( "mdbTlboxKeepText" ) === true;
+
+    if( !keepText ) text = tlImporter_normalizeDashes( text );
 
     if( !tl.length || !textbox.length || !text ) {
         log( "tlImporter: nothing to apply." );
@@ -2873,8 +2899,19 @@ function tlImporter_applyNow( button, tl ) {
 
     log( "tlImporter: applying the box as it stands - " + text.split( "\n" ).length + " lines, " + text.length + " characters." );
 
-    var res = apiTracklist( text, "standard" ),
+    // The reader took the last "..." out of a marked merge by hand: the list is numbered now, the same
+    // as when the merge itself had closed the gap. The box shows it, so it still says what the page gets.
+    var outside = keepText ? tlImporter_outsideList( tlImporter_tracklistBody( textbox.val() ) ) : undefined,
+        parts = keepText ? tlImporter_standardParts( text, outside ) : null,
+        res = apiTracklist( parts ? parts.list : text, "standard" ),
+        standard = tlImporter_standardText( parts, res.text ),
         status = res.feedback && res.feedback.status ? res.feedback.status : "";
+
+    if( standard ) {
+        log( "tlImporter: no gaps left - applying the list in the TLE's Standard format." );
+        text = standard;
+        tl.val( text );
+    }
 
     tl.data( "mdbTlboxSeq", ( tl.data( "mdbTlboxSeq" ) || 0 ) + 1 );
     tl.removeClass( "mdb-tlBox-updating" );
@@ -2884,13 +2921,18 @@ function tlImporter_applyNow( button, tl ) {
     // touches the text
     if( res.feedback && res.feedback.text ) tlBoxRenderFeedback( tl, res.feedback );
 
-    var newPage = tl.data( "mdbTlboxKeepText" ) === true
+    var newPage = keepText
         ? tlImporter_applyKeptText( textbox.val(), text )
         : tlImporter_setTracklist( textbox.val(), tlImporter_tracklistWikitext( text ) );
 
     if( newPage === null ) {
         log( "tlImporter: could not place the tracklist into the page text - the page has no == Tracklist == section." );
         return;
+    }
+
+    if( standard ) {
+        keepText = tlImporter_hasOutside( outside );
+        tl.data( "mdbTlboxKeepText", keepText );
     }
 
     newPage = tlImporter_updateTlCategory( newPage, status );
@@ -2904,6 +2946,7 @@ function tlImporter_applyNow( button, tl ) {
 
     if( stored ) {
         stored.mergedTl = text;
+        stored.keepText = keepText;
         stored.status = status;
         if( res.feedback ) stored.feedback = res.feedback;
         tlImporter_storeDiff( stored );
@@ -3053,6 +3096,10 @@ function tlImporter_runEditPage() {
         diffItems = null,
         originalItems = null,
         feedback = null,
+        // the text a marked merge writes into the section, <list> tags included where they stay
+        newBody = "",
+        outside = adds ? tlImporter_outsideList( tlImporter_tracklistBody( pageText ) ) : undefined,
+        keepText = !!adds,
         changed = true;
 
     if( mode == "insert" ) {
@@ -3093,11 +3140,17 @@ function tlImporter_runEditPage() {
             // (and with it the <list> question) and hands back the verdict for the category.
             //
             // For marked additions only the verdict counts. The API would rewrite lines nobody
-            // touched ("(Extended)" -> "[Extended]"), in every chapter of the page.
+            // touched ("(Extended)" -> "[Extended]"), in every chapter of the page. Unless the list
+            // has no gaps and is not numbered yet: then it is written the way MixesDB writes such a
+            // list, "# " in front and no <list> around it (user rule, see tlImporter_standardParts).
             var mergedTl = adds ? tlImporter_withoutListTags( mergeRes.mergedText ) : mergeRes.mergedText,
-                resMerge = apiTracklist( mergedTl, "standard" );
+                parts = adds ? tlImporter_standardParts( mergeRes.mergedText, outside ) : null,
+                resMerge = apiTracklist( parts ? parts.list : mergedTl, "standard" ),
+                standard = tlImporter_standardText( parts, resMerge.text );
 
-            finalTl = adds ? mergedTl : resMerge.text || mergedTl;
+            finalTl = adds ? standard || mergedTl : resMerge.text || mergedTl;
+            newBody = standard || mergeRes.mergedText;
+            if( standard ) keepText = tlImporter_hasOutside( outside );
             status = resMerge.feedback && resMerge.feedback.status ? resMerge.feedback.status : "";
             feedback = resMerge.feedback || null;
         } else {
@@ -3107,7 +3160,7 @@ function tlImporter_runEditPage() {
 
     if( changed && finalTl ) {
         var newPage = adds
-            ? tlImporter_setTracklistBody( pageText, mergeRes.mergedText )
+            ? tlImporter_setTracklistBody( pageText, newBody )
             : tlImporter_setTracklist( pageText, tlImporter_tracklistWikitext( finalTl ) );
 
         if( newPage === null ) {
@@ -3124,7 +3177,7 @@ function tlImporter_runEditPage() {
         tlImporter_lightTlButtons( newPage );
 
         log( "tlImporter: " + mode + " done (TLE status: " + ( status || "(none)" )
-            + ( adds ? ", page lines kept as they are" : "" ) + ")." );
+            + ( !adds ? "" : newBody === mergeRes.mergedText ? ", page lines kept as they are" : ", no gaps: TLE Standard" ) + ")." );
     }
 
     // The review block's data survives the form POSTs behind "Show changes"/"Show preview".
@@ -3136,6 +3189,8 @@ function tlImporter_runEditPage() {
             unchanged: !changed,
             // the marks stay with the block, so "Merge again" reads the same candidate the same way
             adds: adds,
+            keepText: keepText,
+            outside: outside,
             items: diffItems,
             originalItems: originalItems,
             mergedTl: changed ? finalTl : read.tlText,

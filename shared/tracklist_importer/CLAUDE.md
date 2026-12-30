@@ -78,6 +78,23 @@ label dropped, italics added, `#` put on or taken off everywhere, depending on t
   "Merge" reads that box again.
 - The plain merges (Insert/Merge links, merge mode) still take the API's text.
 
+**The exception: no gaps -> TLE Standard (user rule, 2026-12-30, build 32).** "When a merged tracklist
+has no gaps it should be passed through the TLE Standard function (adding the # prefix)", and the
+`<list>` tags go. `tlImporter_standardParts()` decides, `tlImporter_standardText()` checks the answer;
+used by `tlImporter_runEditPage()`, `tlImporter_reMergeRun()` and `tlImporter_applyNow()`.
+- Only when there are tracks WITHOUT `# `. A fully numbered list has nothing to gain, and the API would
+  rewrite lines nobody touched (the rule above).
+- The whole list counts, not a chapter: the API takes the `#` off every chapter when one has a gap.
+- The API makes a track of every line (measured: a note, a comment line and `<list>` itself come back
+  as `# Some Words`, `# <!-- .. -->`, `# <list>`). So the tags are taken off, notes above / below the
+  list are kept out (`tlImporter_outsideList()`, stored with the block as `outside`, because the boxes
+  no longer show where the tags were), and a comment line inside the list = no Standard.
+- A single track comes back plain and without its cue: the answer must be numbered and have as many
+  rows as were sent, otherwise the verbatim text stays.
+- Afterwards the box is a normal one (`keepText: false` in the stored block, `tlImporter_keepsText()`),
+  except when there are notes: reformatting the box would number them.
+- Tests: `tlImporterExamples_standard` / `_kept` in `importer_examples.js`, with recorded API answers.
+
 ## Merge mode
 
 The second entry point: a `Merge mode` LINK in the legend of the site's Tracklist Editor

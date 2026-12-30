@@ -25,12 +25,18 @@ const source = [ "merge_core.js", "importer_examples.js" ]
 const [ tlImporter_merge, tlImporter_extractTracklist, tlImporter_tracklistWikitext,
         tlImporter_setTracklist, tlImporter_pageDurationSec,
         tlImporter_shownItems, tlImporter_candidateWithGone, tlImporter_additionsValid,
-        tlImporterExamples_merge, tlImporterExamples_pageText ] =
+        tlImporter_tracklistBody, tlImporter_setTracklistBody, tlImporter_outsideList,
+        tlImporter_standardParts, tlImporter_standardText, tlImporter_applyKeptText,
+        tlImporterExamples_merge, tlImporterExamples_pageText,
+        tlImporterExamples_standard, tlImporterExamples_kept ] =
     ( 0, eval )( stubs + "\n" + source +
                  "\n;[ tlImporter_merge, tlImporter_extractTracklist, tlImporter_tracklistWikitext," +
                  " tlImporter_setTracklist, tlImporter_pageDurationSec," +
                  " tlImporter_shownItems, tlImporter_candidateWithGone, tlImporter_additionsValid," +
-                 " tlImporterExamples_merge, tlImporterExamples_pageText ]" );
+                 " tlImporter_tracklistBody, tlImporter_setTracklistBody, tlImporter_outsideList," +
+                 " tlImporter_standardParts, tlImporter_standardText, tlImporter_applyKeptText," +
+                 " tlImporterExamples_merge, tlImporterExamples_pageText," +
+                 " tlImporterExamples_standard, tlImporterExamples_kept ]" );
 
 let failed = 0;
 
@@ -128,6 +134,24 @@ for( const c of tlImporterExamples_pageText ) {
     const written = tlImporter_setTracklist( c.pageText, tlImporter_tracklistWikitext( c.tl ) );
 
     report( written === c.expect, c.name + " [page text]", written, c.expect );
+}
+
+console.log( "\nMarked merges without gaps\n" );
+
+// the same steps as tlImporter_runEditPage() in funcs.js, with the recorded API answer
+for( const c of tlImporterExamples_standard ) {
+    const body = tlImporter_tracklistBody( c.pageText ),
+          res = tlImporter_merge( body, c.candidate, { adds: c.adds } ),
+          parts = tlImporter_standardParts( res.mergedText, tlImporter_outsideList( body ) ),
+          written = tlImporter_setTracklistBody( c.pageText, tlImporter_standardText( parts, c.answer ) || res.mergedText );
+
+    report( ( parts ? parts.list : null ) === c.sent, c.name + " [sent to the API]", parts ? parts.list : null, c.sent );
+    report( written === c.expect, c.name + " [page text]", written, c.expect );
+}
+
+for( const c of tlImporterExamples_kept ) {
+    const written = tlImporter_applyKeptText( c.pageText, c.text );
+    report( written === c.expect, "Apply, " + c.name, written, c.expect );
 }
 
 console.log( "" );
