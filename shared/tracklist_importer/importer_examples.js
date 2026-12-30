@@ -1473,18 +1473,16 @@ var tlImporterExamples_pageText = [
     }
 ];
 
-// tlImporterExamples_standard
-// A marked merge that leaves no "..." behind goes through the TLE's Standard: "# " in front, no
-// <list> around it. `sent` is what the API is asked for (null = nothing is sent, the lines stay as
-// they are), `answer` what it said to exactly that on 2026-12-30.
-var tlImporterExamples_standard = [
+// tlImporterExamples_parts
+// What a marked merge writes into the page. Every part (";Part 1") is written on its own: the one
+// that was merged gets its "# " and loses its <list> when it has no "..." left, all others stay as
+// they are. No line changes behind the "# ".
+var tlImporterExamples_parts = [
     {
         name: "the last gap is filled",
         pageText: "== Tracklist ==\n\n<list>\n[00] A One - Foo (Extended Mix)\n...\n[10] C Three - Baz [Lab - 01]\n</list>\n\n[[Category:2020]]",
         candidate: "[00] A One - Foo (Extended Mix)\n[05] B Two - Bar\n...\n[10] C Three - Baz [Lab - 01]",
         adds: "pnxp",
-        sent: "[00] A One - Foo (Extended Mix)\n[05] B Two - Bar\n[10] C Three - Baz [Lab - 01]",
-        answer: "# [00] A One - Foo (Extended Mix)\n# [05] B Two - Bar\n# [10] C Three - Baz [Lab - 01]",
         expect: "== Tracklist ==\n\n# [00] A One - Foo (Extended Mix)\n# [05] B Two - Bar\n# [10] C Three - Baz [Lab - 01]\n\n[[Category:2020]]"
     },
     {
@@ -1492,63 +1490,81 @@ var tlImporterExamples_standard = [
         pageText: "== Tracklist ==\n\n<list>\n[00] A One - Foo\n[05] ?\n...\n[10] C Three - Baz\n</list>",
         candidate: "[00] A One - Foo\n[05] B Two - Bar\n...\n[10] C Three - Baz",
         adds: "pupp",
-        sent: null,
         expect: "== Tracklist ==\n\n<list>\n[00] A One - Foo\n[05] B Two - Bar\n...\n[10] C Three - Baz\n</list>"
     },
     {
-        // numbered already: nothing to do for the TLE, and it would rewrite lines nobody touched
         name: "a numbered list stays as it is",
         pageText: "== Tracklist ==\n\n# [00] A – One (Extended)\n# [05] ?\n",
         candidate: "[00] A – One (Extended)\n[05] B Two - Bar",
         adds: "pu",
-        sent: null,
         expect: "== Tracklist ==\n\n# [00] A – One (Extended)\n# [05] B Two - Bar\n"
     },
     {
-        name: "a gap in another chapter",
+        // reported 2026-12-30 (2014-01-10 - Subfader - Back By Popular Demand): merging Part 3 sent the
+        // whole list through the TLE's Standard, which rewrote these very lines of Part 1 and 2
+        name: "the other parts keep every character",
+        pageText: "== Tracklist ==\n\n;Part 1\n# [0:09] ?\n# [0:12] ''? (\"It Should've Been You\")''\n\n;Part 2\n# [0:37] T-rwrk - Chanté [Boothølic - BH001]\n# [1:43] Todd Terry - Baby Can You Reach (Original Acetate)\n# [3:05] Ashley Beedle - Jumpin At The Factory Bar (Deep Dish Jumpin' At The Bar, Pt.1 & 2)\n\n;Part 3\n<list>\n[0:03] The Bucketheads - \"Little\" Louie Bonus\n[0:39] ?\n...\n[3:07] Alex Danilov - Filter D [Housewax – 001]\n</list>\n\n[[Category:2014]]",
+        candidate: ";Part 1\n[0:09] ?\n[0:12] ''? (\"It Should've Been You\")''\n;Part 2\n[0:37] T-rwrk - Chanté [Boothølic - BH001]\n[1:43] Todd Terry - Baby Can You Reach (Original Acetate)\n[3:05] Ashley Beedle - Jumpin At The Factory Bar (Deep Dish Jumpin' At The Bar, Pt.1 & 2)\n;Part 3\n[0:03] The Bucketheads - \"Little\" Louie Bonus\n[0:39] ?\n[0:46] ?\n...\n[3:07] Alex Danilov - Filter D [Housewax – 001]",
+        adds: "ppppppppppnxp",
+        expect: "== Tracklist ==\n\n;Part 1\n# [0:09] ?\n# [0:12] ''? (\"It Should've Been You\")''\n\n;Part 2\n# [0:37] T-rwrk - Chanté [Boothølic - BH001]\n# [1:43] Todd Terry - Baby Can You Reach (Original Acetate)\n# [3:05] Ashley Beedle - Jumpin At The Factory Bar (Deep Dish Jumpin' At The Bar, Pt.1 & 2)\n\n;Part 3\n# [0:03] The Bucketheads - \"Little\" Louie Bonus\n# [0:39] ?\n# [0:46] ?\n# [3:07] Alex Danilov - Filter D [Housewax – 001]\n\n[[Category:2014]]"
+    },
+    {
+        name: "a gap in another part",
         pageText: "== Tracklist ==\n;Part 1\n<list>\n[00] A One - Foo\n...\n</list>\n\n;Part 2\n<list>\n[00] C Three - Baz\n...\n</list>",
         candidate: ";Part 1\n[00] A One - Foo\n[05] B Two - Bar\n...\n;Part 2\n[00] C Three - Baz\n...",
         adds: "ppnxppp",
-        sent: null,
-        expect: "== Tracklist ==\n;Part 1\n<list>\n[00] A One - Foo\n[05] B Two - Bar\n</list>\n\n;Part 2\n<list>\n[00] C Three - Baz\n...\n</list>"
+        expect: "== Tracklist ==\n;Part 1\n# [00] A One - Foo\n# [05] B Two - Bar\n\n;Part 2\n<list>\n[00] C Three - Baz\n...\n</list>"
     },
     {
-        // every chapter loses its own <list>
-        name: "chapters, a note below the list",
+        // not merged into: also a part that could be numbered stays as it is
+        name: "another part without gaps and numbers",
+        pageText: "== Tracklist ==\n;Part 1\n<list>\n[00] A One - Foo\n[05] B Two - Bar\n</list>\n\n;Part 2\n<list>\n[00] C Three - Baz\n...\n</list>",
+        candidate: ";Part 1\n[00] A One - Foo\n[05] B Two - Bar\n;Part 2\n[00] C Three - Baz\n[05] D - Four\n...",
+        adds: "pppppnx",
+        expect: "== Tracklist ==\n;Part 1\n<list>\n[00] A One - Foo\n[05] B Two - Bar\n</list>\n\n;Part 2\n# [00] C Three - Baz\n# [05] D - Four"
+    },
+    {
+        name: "one <list> around all parts, the last one is done",
+        pageText: "== Tracklist ==\n<list>\n;Part 1\n[00] A One - Foo\n...\n\n;Part 2\n[00] C Three - Baz\n...\n</list>",
+        candidate: ";Part 1\n[00] A One - Foo\n...\n;Part 2\n[00] C Three - Baz\n[05] D - Four\n...",
+        adds: "pppppnx",
+        expect: "== Tracklist ==\n<list>\n;Part 1\n[00] A One - Foo\n...\n</list>\n\n;Part 2\n# [00] C Three - Baz\n# [05] D - Four"
+    },
+    {
+        name: "one <list> around all parts, the first one is done",
+        pageText: "== Tracklist ==\n<list>\n;Part 1\n[00] A One - Foo\n...\n\n;Part 2\n[00] C Three - Baz\n...\n</list>",
+        candidate: ";Part 1\n[00] A One - Foo\n[05] B Two - Bar\n...\n;Part 2\n[00] C Three - Baz\n...",
+        adds: "ppnxppp",
+        expect: "== Tracklist ==\n;Part 1\n# [00] A One - Foo\n# [05] B Two - Bar\n\n<list>\n;Part 2\n[00] C Three - Baz\n...\n</list>"
+    },
+    {
+        name: "a new gap in one of two numbered parts",
+        pageText: "== Tracklist ==\n;Part 1\n# [00] A One - Foo\n# [30] B Two - Bar\n\n;Part 2\n# [00] C Three - Baz\n# [09] D - Four",
+        candidate: ";Part 1\n[00] A One - Foo\n[05] E - Five\n...\n[30] B Two - Bar\n;Part 2\n[00] C Three - Baz\n[09] D - Four",
+        adds: "ppnnpppp",
+        expect: "== Tracklist ==\n;Part 1\n<list>\n[00] A One - Foo\n[05] E - Five\n...\n[30] B Two - Bar\n</list>\n\n;Part 2\n# [00] C Three - Baz\n# [09] D - Four"
+    },
+    {
+        name: "a note below the list",
         pageText: "== Tracklist ==\n;Part 1\n# [00] A One - Foo\n# [05] B Two - Bar\n\n;Part 2\n<list>\n[00] C Three - Baz\n...\n</list>\nSome words about it",
         candidate: ";Part 1\n[00] A One - Foo\n[05] B Two - Bar\n;Part 2\n[00] C Three - Baz\n[05] D - Four\n...\nSome words about it",
         adds: "pppppnxp",
-        sent: ";Part 1\n# [00] A One - Foo\n# [05] B Two - Bar\n\n;Part 2\n[00] C Three - Baz\n[05] D - Four",
-        answer: ";Part 1\n# [00] A One - Foo\n# [05] B Two - Bar\n\n;Part 2\n# [00] C Three - Baz\n# [05] D - Four",
-        expect: "== Tracklist ==\n;Part 1\n# [00] A One - Foo\n# [05] B Two - Bar\n\n;Part 2\n# [00] C Three - Baz\n# [05] D - Four\n\nSome words about it"
+        expect: "== Tracklist ==\n;Part 1\n# [00] A One - Foo\n# [05] B Two - Bar\n\n;Part 2\n# [00] C Three - Baz\n# [05] D - Four\nSome words about it"
     },
     {
-        // the TLE would number the comment
+        // it would end the numbered list, the count starts over behind it
         name: "a comment line inside the list",
         pageText: "== Tracklist ==\n<list>\n[00] A One - Foo\n<!-- a note -->\n[05] ?\n</list>",
         candidate: "[00] A One - Foo\n<!-- a note -->\n[05] B Two - Bar",
         adds: "ppu",
-        sent: null,
         expect: "== Tracklist ==\n<list>\n[00] A One - Foo\n<!-- a note -->\n[05] B Two - Bar\n</list>"
     },
     {
-        // the TLE leaves a single track without a number (and drops its cue)
-        name: "an answer that is no numbered list",
+        name: "a single track",
         pageText: "== Tracklist ==\n<list>\n[00] ?\n</list>",
         candidate: "[00] A One - Foo",
         adds: "u",
-        sent: "[00] A One - Foo",
-        answer: "A One - Foo",
         expect: "== Tracklist ==\n<list>\n[00] A One - Foo\n</list>"
-    },
-    {
-        name: "the API is down",
-        pageText: "== Tracklist ==\n<list>\n[00] ?\n[05] B Two - Bar\n</list>",
-        candidate: "[00] A One - Foo\n[05] B Two - Bar",
-        adds: "up",
-        sent: "[00] A One - Foo\n[05] B Two - Bar",
-        answer: "",
-        expect: "== Tracklist ==\n<list>\n[00] A One - Foo\n[05] B Two - Bar\n</list>"
     }
 ];
 
@@ -1572,5 +1588,17 @@ var tlImporterExamples_kept = [
         pageText: "== Tracklist ==\n<list>\n[00] A - One\n...\n</list>",
         text: "[00] A - 1\n...",
         expect: "== Tracklist ==\n<list>\n[00] A - 1\n...\n</list>"
+    },
+    {
+        name: "the last gap of one part deleted by hand",
+        pageText: "== Tracklist ==\n;Part 1\n# [00] A - (One)\n# [05] ''B - \"Two\"''\n\n;Part 2\n<list>\n[00] C - Three\n...\n[10] D - Four\n</list>\n\n;Part 3\n<list>\n[00] E - Five\n...\n</list>",
+        text: ";Part 1\n# [00] A - (One)\n# [05] ''B - \"Two\"''\n\n;Part 2\n[00] C - Three\n[10] D - Four\n\n;Part 3\n[00] E - Five\n...",
+        expect: "== Tracklist ==\n;Part 1\n# [00] A - (One)\n# [05] ''B - \"Two\"''\n\n;Part 2\n# [00] C - Three\n# [10] D - Four\n\n;Part 3\n<list>\n[00] E - Five\n...\n</list>"
+    },
+    {
+        name: "a name corrected in one part, the <list> of another stays",
+        pageText: "== Tracklist ==\n;Part 1\n# [00] A - One\n# [05] B - Two\n\n;Part 2\n<list>\n[00] C - Three\n...\n</list>",
+        text: ";Part 1\n# [00] A - Uno\n# [05] B - Two\n\n;Part 2\n[00] C - Three\n...",
+        expect: "== Tracklist ==\n;Part 1\n# [00] A - Uno\n# [05] B - Two\n\n;Part 2\n<list>\n[00] C - Three\n...\n</list>"
     }
 ];

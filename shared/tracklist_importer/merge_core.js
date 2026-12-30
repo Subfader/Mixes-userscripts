@@ -2137,8 +2137,9 @@ function tlImporter_sameTracklists( merged_arr, candidate_arr, changed, original
  * the callers must NOT replace it with the TLE API's answer, which rewrites lines nobody touched
  * ("(Extended)" -> "[Extended]", "(Original Mix)" and even a label dropped, every chapter
  * renumbered). They ask the API for its verdict only.
- * The one exception: a list without any "..." that is not numbered yet. It gets the TLE's Standard
- * formatting, because that is how MixesDB writes such a list - see tlImporter_standardParts().
+ * The one exception: a part the merge changed that has no "..." (any more) and is not numbered yet.
+ * It gets its "# " and loses its <list>, the way MixesDB writes such a list. We do that, not the
+ * TLE, and the text behind the "# " stays - see tlImporter_finishParts().
  *
  * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
 
@@ -3024,140 +3025,224 @@ function tlImporter_withoutListTags( body ) {
 
 // tlImporter_setTracklistBody
 // The way back from tlImporter_tracklistBody(): the body replaced as it is, nothing around it
-// touched. A list that had no <list> tags gets them when a "..." or an unnumbered row came in.
+// touched. The <list> tags are in there already, see tlImporter_finishParts().
 function tlImporter_setTracklistBody( pageText, body ) {
     var section = tlImporter_findTracklistSection( pageText );
 
     if( !section ) return null;
 
     var old = pageText.slice( section.bodyStart, section.bodyEnd ),
-        start = section.bodyStart + old.indexOf( old.trim() ),
-        gapRow = /^[ \t]*\.\.\.[ \t]*$/m;
-
-    if( !/<list>/i.test( body ) && ( ( gapRow.test( body ) && !gapRow.test( old ) )
-        || ( tlImporter_needsListTag( body ) && !tlImporter_needsListTag( old ) ) ) ) {
-        body = "<list>\n" + body + "\n</list>";
-    }
+        start = section.bodyStart + old.indexOf( old.trim() );
 
     return pageText.slice( 0, start ) + body + pageText.slice( start + old.trim().length );
 }
 
-// tlImporter_outsideList
-// What stands in the Tracklist section above and below the list: an editor's note, a comment. The
-// TLE takes every line for a track ("# Some Words"), so these must not be sent to it.
-// { before, after } as text without <list> tags, "" = nothing there. null = such a line stands in
-// the MIDDLE of the list, then nobody can say what goes where.
-function tlImporter_outsideList( body ) {
-    var lines = String( body || "" ).split( /\r?\n/ ),
-        hasTags = lines.some( tlImporter_isListTag ),
-        hasNumbers = lines.some(function( line ){ return /^\s*#/.test( line ); }),
-        inList = false,
-        first = -1, last = -1;
+// tlImporter_noteLines
+// What stands in the Tracklist section next to the tracks: an editor's note, a comment. Such a line
+// gets no "# " and does not go into <list>. Told apart by the tags, or by the numbers where there are
+// none - so it has to be asked of the PAGE, the boxes show no tags. Returned as text, one per line.
+function tlImporter_noteLines( body ) {
+    var notes = [],
+        hasMarkup = /^\s*(#|<list>)/im.test( body || "" );
 
-    var isPart = lines.map(function( line, i ){
-        var part;
+    tlImporter_bodyParts( body ).forEach(function( part ){
+        var hasTags = part.some(function( row ){ return row.inList; });
 
-        if( tlImporter_isListTag( line ) ) {
-            inList = !/\//.test( line );
-            part = true;
-        } else {
-            part = inList || /^\s*[#;]/.test( line )
-                // no tags and no numbers: there is nothing to tell a note from a track by
-                || ( !hasTags && !hasNumbers && /\S/.test( line ) && !/^\s*<.*>\s*$/.test( line ) )
-                // numbered chapters next to a plain one
-                || ( !hasTags && hasNumbers && /^\s*'*(\[[\d?X:]+\]|\?|\.\.\.\s*$)|\S - \S/i.test( line ) );
-        }
+        part.forEach(function( row ){
+            var line = row.line.trim();
 
-        if( part ) { if( first < 0 ) { first = i; } last = i; }
-        return part;
+            if( !line || row.inList || /^[#;]/.test( line ) ) return;
+
+            if( hasTags || /^<.*>$/.test( line )
+                // a part without tags: a row somebody forgot to number still looks like a track. No
+                // markup on the whole page: there is nothing to tell a note from a track by.
+                || ( hasMarkup && !/^'*(\[[\d?X:]+\]|\?|\.\.\.\s*$)|\S - \S/i.test( line ) ) ) { notes.push( line ); }
+        });
     });
 
-    if( first < 0 ) return { before: "", after: "" };
-
-    for( var i = first; i < last; i++ ) {
-        if( !isPart[i] && lines[i].trim() ) return null;
-    }
-
-    return {
-        before: lines.slice( 0, first ).join( "\n" ).trim(),
-        after: lines.slice( last + 1 ).join( "\n" ).trim()
-    };
+    return notes;
 }
 
-// tlImporter_splitOutside
-// A box's text (no <list> tags) taken apart by what tlImporter_outsideList() found on the page.
-// null when those lines are not there (any more).
-function tlImporter_splitOutside( text, outside ) {
-    if( outside === null ) return null;
+// tlImporter_bodyParts
+// A tracklist body as its parts, one per chapter (what stands above the first ";Part 1" is a part of
+// its own). Each is a list of { line, inList }: the tags themselves are gone, inList says what they
+// said. tlImporter_partsToBody() is the way back.
+function tlImporter_bodyParts( body ) {
+    var parts = [ [] ],
+        inList = false;
 
-    var before = outside && outside.before || "",
-        after = outside && outside.after || "";
+    String( body || "" ).split( /\r?\n/ ).forEach(function( line ){
+        if( tlImporter_isListTag( line ) ) { inList = line.indexOf( "/" ) < 0; return; }
 
-    text = String( text || "" ).trim();
-    if( text.indexOf( before ) !== 0 ) return null;
-    text = text.slice( before.length );
-    if( after && text.slice( -after.length ) !== after ) return null;
+        if( /^\s*;/.test( line ) && parts[ parts.length - 1 ].length ) { parts.push( [] ); }
+        parts[ parts.length - 1 ].push( { line: line, inList: inList } );
+    });
 
-    return { before: before, list: text.slice( 0, text.length - after.length ).trim(), after: after };
-}
-
-// tlImporter_standardParts
-// Does the result of a marked merge go through the TLE's "Standard" after all? Yes when the whole
-// list has no "..." (any more) and tracks without "# ": MixesDB writes a list without gaps numbered
-// and without <list>. `list` is the text for the API, `tracks` the number of rows it has to answer.
-// null = no: a gap is left, every track is numbered already (then "only the news is written" holds),
-// or a line in there is no track and the TLE would make one of it.
-function tlImporter_standardParts( body, outside ) {
-    var parts = tlImporter_splitOutside( tlImporter_withoutListTags( body ), outside );
-
-    if( !parts ) return null;
-
-    var rows = tlImporter_additionRows( parts.list ),
-        tracks = rows.filter(function( row ){ return row.type === "track"; });
-
-    if( rows.some(function( row ){
-        return row.type === "gap" || row.type === "other" || /^(\.{2,}|\u2026)$/.test( row.raw );
-    }) ) return null;
-
-    if( tracks.every(function( row ){ return row.num; }) ) return null;
-
-    parts.tracks = tracks.length;
     return parts;
 }
 
-// tlImporter_standardText
-// The API's answer as the new section body. "" when it is not what was asked for: no answer, a row
-// lost, or not numbered (the TLE leaves a single track plain) - the merge's own text stays then.
-function tlImporter_standardText( parts, answer ) {
-    if( !parts ) return "";
+// tlImporter_partsToBody
+function tlImporter_partsToBody( parts ) {
+    var lines = [],
+        inList = false;
 
-    var text = String( answer || "" ).replace( /\r/g, "" ).trim(),
-        numbered = text.split( "\n" ).filter(function( line ){ return /^\s*#/.test( line ); }).length;
+    [].concat.apply( [], parts ).forEach(function( row ){
+        if( row.inList !== inList ) { lines.push( row.inList ? "<list>" : "</list>" ); }
+        inList = row.inList;
+        lines.push( row.line );
+    });
 
-    if( !text || tlImporter_needsListTag( text ) || numbered !== parts.tracks ) {
-        tlImporter_log( "no gaps, but the TLE's answer is not a numbered list of " + parts.tracks + " track(s) - keeping the lines as they are" );
-        return "";
+    if( inList ) { lines.push( "</list>" ); }
+
+    return lines.join( "\n" );
+}
+
+// tlImporter_partText
+// The rows of a part as one text, without its heading and the blank lines around them.
+function tlImporter_partText( part ) {
+    return part.map(function( row ){ return row.line; }).join( "\n" ).replace( /^\s*;.*/, "" ).trim();
+}
+
+// tlImporter_partState
+// What decides whether a part is written as "# " rows or inside <list>.
+//   first, last  the span of its rows, notes left out (-1 = it has none)
+//   plain        rows that are not numbered
+//   blocked      a line stands between the rows that is no track: it can't be a numbered list
+function tlImporter_partState( part, notes ) {
+    var state = { first: -1, last: -1, tracks: 0, plain: 0, gaps: 0, blocked: false };
+
+    var rows = part.map(function( item ){
+        var row = tlImporter_additionRows( item.line )[0];
+
+        if( !row || row.type === "chapter" ) return null;
+        if( row.type === "other" || notes.indexOf( item.line.trim() ) > -1 ) return { type: "note" };
+        if( /^(\.{2,}|\u2026)$/.test( row.raw ) ) return { type: "gap" };
+        return row;
+    });
+
+    rows.forEach(function( row, i ){
+        if( !row || row.type === "note" ) return;
+
+        if( state.first < 0 ) { state.first = i; }
+        state.last = i;
+
+        if( row.type === "gap" ) { state.gaps++; return; }
+        state.tracks++;
+        if( !row.num ) { state.plain++; }
+    });
+
+    state.blocked = rows.some(function( row, i ){
+        return row && row.type === "note" && i > state.first && i < state.last;
+    });
+
+    return state;
+}
+
+// tlImporter_finishParts
+// The last step of a marked merge: the body as it goes into the page. MixesDB writes a list without
+// "..." numbered ("# [00] ...") and one with "..." plain, inside <list>. Every part of a page is
+// written on its own (";Part 1" numbered, ";Part 3" in <list>), so every part is looked at on its own:
+//
+//   - a part whose rows are the page's stays as the page has it, whatever the others look like
+//   - a changed one without "..." and with unnumbered tracks gets its "# " and loses its <list>
+//   - a changed one that has a "..." or an unnumbered row now, and had none, gets its <list>
+//
+// Only the "# " is put in front, the lines keep their text. The TLE's Standard must NOT do this: it
+// needs the whole list and gives back every line rewritten ("(Original Acetate)" -> "[Original Acetate]",
+// "\"Little\"" -> "'Little'", reported 2026-12-30), also what an editor had put right by hand. For
+// a list without gaps its numbering is no more than "# " in front of every row (measured).
+//
+// text     the merged list. With its <list> tags (out of the page) or without (out of a box) -
+//          then they come from pageBody
+// pageBody the section as the page has it, tags included. For a merge out of the boxes: the text of
+//          the Original box, and the caller takes the tags off again
+// notes    tlImporter_noteLines() of the page
+function tlImporter_finishParts( text, pageBody, notes ) {
+    var parts = tlImporter_bodyParts( text ),
+        pageParts = tlImporter_bodyParts( pageBody ),
+        hasTags = String( text || "" ).split( /\r?\n/ ).some( tlImporter_isListTag ),
+        retagged = !hasTags && String( pageBody || "" ).split( /\r?\n/ ).some( tlImporter_isListTag );
+
+    notes = notes || [];
+
+    // the page's part: by position, or by its name when a part was added or removed in the box
+    function pagePart( i ) {
+        if( parts.length === pageParts.length ) return pageParts[i];
+
+        return pageParts.filter(function( part ){ return part[0] && part[0].line.trim() === parts[i][0].line.trim() && /^\s*;/.test( part[0].line ); })[0];
     }
 
-    return ( parts.before ? parts.before + "\n\n" : "" ) + text + ( parts.after ? "\n\n" + parts.after : "" );
+    parts.forEach(function( part, i ){
+        var was = pagePart( i ) || [],
+            sharesList = !!( was[0] && was[0].inList && /^\s*;/.test( was[0].line ) ); // one <list> around several parts
+
+        if( part.length && was.length && tlImporter_partText( part ) === tlImporter_partText( was ) ) {
+            if( !hasTags ) {
+                parts[i] = was.map(function( row, at ){ return { line: at ? row.line : part[0].line, inList: row.inList }; });
+            }
+            return;
+        }
+
+        var now = tlImporter_partState( part, notes ),
+            old = tlImporter_partState( was, notes ),
+            numbers = !now.gaps && !now.blocked && now.plain > 0 && now.tracks > 1,
+            isNumbered = numbers || ( !now.gaps && !now.plain && now.tracks > 0 && ( old.plain > 0 || old.gaps > 0 ) ),
+            isInList = part.some(function( row ){ return row.inList; });
+
+        if( numbers ) {
+            part.forEach(function( row, at ){
+                if( at < now.first || at > now.last || !row.line.trim() || /^\s*#/.test( row.line ) ) return;
+                row.line = "# " + row.line.trim();
+            });
+        }
+
+        if( isNumbered ) {
+            if( !isInList && !was.some(function( row ){ return row.inList; }) ) return;
+
+            part.forEach(function( row ){ row.inList = false; });
+            retagged = true;
+
+            // the <list> of the part in front ends with its last row, not with the blank line behind it
+            for( var k = i ? parts[i-1].length - 1 : -1; k >= 0 && !parts[i-1][k].line.trim(); k-- ) { parts[i-1][k].inList = false; }
+            return;
+        }
+
+        if( isInList || now.first < 0 ) return;
+
+        if( was.some(function( row ){ return row.inList; }) || ( now.gaps && !old.gaps ) || ( now.plain && !old.plain ) ) {
+            part.forEach(function( row, at ){
+                row.inList = sharesList || ( at >= now.first && at <= now.last );
+            });
+            retagged = true;
+        }
+    });
+
+    // nothing to do for the tags: the text goes back out character for character
+    return retagged ? tlImporter_partsToBody( parts )
+        : hasTags ? tlImporter_keepTagLines( text, parts )
+        : parts.map(function( part ){ return part.map(function( row ){ return row.line; }).join( "\n" ); }).join( "\n" );
+}
+
+// tlImporter_keepTagLines
+// The lines of the parts under the tag lines as they stand in the text.
+function tlImporter_keepTagLines( text, parts ) {
+    var rows = [].concat.apply( [], parts ),
+        next = 0;
+
+    return String( text ).split( /\r?\n/ ).map(function( line ){
+        return tlImporter_isListTag( line ) ? line : rows[ next++ ].line;
+    }).join( "\n" );
 }
 
 // tlImporter_applyKeptText
-// The Merged box of a marked merge back into the page. The box shows no <list> tags, so they
-// come from the page: around the whole list where they stand there, none where it has none.
-// A list that is numbered now loses them.
+// The Merged box of a marked merge back into the page. The box shows no <list> tags, so they come
+// from the page. A part the reader changed in the box is numbered when its last "..." is gone.
 function tlImporter_applyKeptText( pageText, text ) {
-    var body = tlImporter_tracklistBody( pageText ),
-        parts = tlImporter_splitOutside( text, tlImporter_outsideList( body ) );
+    var body = tlImporter_tracklistBody( pageText );
 
-    if( parts && parts.list && !tlImporter_needsListTag( parts.list ) ) return tlImporter_setTracklistBody( pageText, text );
     if( tlImporter_withoutListTags( body ) === text ) return pageText;
-    if( !/<\/?list>/i.test( body ) ) return tlImporter_setTracklistBody( pageText, text );
-    if( /^<list>\s*\n(?:(?!<\/?list>)[\s\S])*\n<\/list>$/i.test( body ) ) {
-        return tlImporter_setTracklistBody( pageText, "<list>\n" + text + "\n</list>" );
-    }
 
-    return tlImporter_setTracklist( pageText, tlImporter_tracklistWikitext( text ) );
+    return tlImporter_setTracklistBody( pageText, tlImporter_finishParts( text, body, tlImporter_noteLines( body ) ) );
 }
 
 // tlImporter_needsListTag
@@ -3220,4 +3305,4 @@ function tlImporter_updateTlCategory( pageText, status ) {
 // The build stamp says WHICH copy runs. Tampermonkey keeps an @require per URL forever, so a
 // script installed before a push keeps the old file under the new ?v- URL; the console line is
 // the only way to tell from the page. Raise it with every change to this file.
-tlImporter_log( "merge_core.js loaded (build 32: a marked merge without gaps gets numbered and loses its <list>)" );
+tlImporter_log( "merge_core.js loaded (build 33: only the merged part gets its \"# \", no line text comes from the TLE any more)" );

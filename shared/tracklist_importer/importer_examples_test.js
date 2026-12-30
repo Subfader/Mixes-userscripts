@@ -25,18 +25,18 @@ const source = [ "merge_core.js", "importer_examples.js" ]
 const [ tlImporter_merge, tlImporter_extractTracklist, tlImporter_tracklistWikitext,
         tlImporter_setTracklist, tlImporter_pageDurationSec,
         tlImporter_shownItems, tlImporter_candidateWithGone, tlImporter_additionsValid,
-        tlImporter_tracklistBody, tlImporter_setTracklistBody, tlImporter_outsideList,
-        tlImporter_standardParts, tlImporter_standardText, tlImporter_applyKeptText,
+        tlImporter_tracklistBody, tlImporter_setTracklistBody, tlImporter_noteLines,
+        tlImporter_finishParts, tlImporter_withoutListTags, tlImporter_applyKeptText,
         tlImporterExamples_merge, tlImporterExamples_pageText,
-        tlImporterExamples_standard, tlImporterExamples_kept ] =
+        tlImporterExamples_parts, tlImporterExamples_kept ] =
     ( 0, eval )( stubs + "\n" + source +
                  "\n;[ tlImporter_merge, tlImporter_extractTracklist, tlImporter_tracklistWikitext," +
                  " tlImporter_setTracklist, tlImporter_pageDurationSec," +
                  " tlImporter_shownItems, tlImporter_candidateWithGone, tlImporter_additionsValid," +
-                 " tlImporter_tracklistBody, tlImporter_setTracklistBody, tlImporter_outsideList," +
-                 " tlImporter_standardParts, tlImporter_standardText, tlImporter_applyKeptText," +
+                 " tlImporter_tracklistBody, tlImporter_setTracklistBody, tlImporter_noteLines," +
+                 " tlImporter_finishParts, tlImporter_withoutListTags, tlImporter_applyKeptText," +
                  " tlImporterExamples_merge, tlImporterExamples_pageText," +
-                 " tlImporterExamples_standard, tlImporterExamples_kept ]" );
+                 " tlImporterExamples_parts, tlImporterExamples_kept ]" );
 
 let failed = 0;
 
@@ -136,17 +136,28 @@ for( const c of tlImporterExamples_pageText ) {
     report( written === c.expect, c.name + " [page text]", written, c.expect );
 }
 
-console.log( "\nMarked merges without gaps\n" );
+console.log( "\nMarked merges, part by part\n" );
 
-// the same steps as tlImporter_runEditPage() in funcs.js, with the recorded API answer
-for( const c of tlImporterExamples_standard ) {
+// the same steps as tlImporter_runEditPage() in funcs.js, then those of "Merge" in the review block
+// (tlImporter_reMergeRun), which reads the boxes without <list> tags, and Apply
+for( const c of tlImporterExamples_parts ) {
     const body = tlImporter_tracklistBody( c.pageText ),
+          notes = tlImporter_noteLines( body ),
           res = tlImporter_merge( body, c.candidate, { adds: c.adds } ),
-          parts = tlImporter_standardParts( res.mergedText, tlImporter_outsideList( body ) ),
-          written = tlImporter_setTracklistBody( c.pageText, tlImporter_standardText( parts, c.answer ) || res.mergedText );
+          written = tlImporter_setTracklistBody( c.pageText, tlImporter_finishParts( res.mergedText, body, notes ) );
 
-    report( ( parts ? parts.list : null ) === c.sent, c.name + " [sent to the API]", parts ? parts.list : null, c.sent );
     report( written === c.expect, c.name + " [page text]", written, c.expect );
+
+    const original = tlImporter_withoutListTags( body ),
+          again = tlImporter_merge( original, c.candidate, { adds: c.adds } ),
+          box = tlImporter_withoutListTags( tlImporter_finishParts( again.mergedText, original, notes ) ),
+          shown = tlImporter_withoutListTags( tlImporter_tracklistBody( c.expect ) );
+
+    report( box === shown, c.name + " [merged again]", box, shown );
+    report( tlImporter_applyKeptText( c.expect, shown ) === c.expect, c.name + " [applied as it is]", tlImporter_applyKeptText( c.expect, shown ), c.expect );
+
+    const direct = tlImporter_applyKeptText( c.pageText, shown );
+    report( direct === c.expect, c.name + " [box applied to the old page]", direct, c.expect );
 }
 
 for( const c of tlImporterExamples_kept ) {

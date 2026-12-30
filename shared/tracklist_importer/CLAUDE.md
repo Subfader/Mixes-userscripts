@@ -78,22 +78,27 @@ label dropped, italics added, `#` put on or taken off everywhere, depending on t
   "Merge" reads that box again.
 - The plain merges (Insert/Merge links, merge mode) still take the API's text.
 
-**The exception: no gaps -> TLE Standard (user rule, 2026-12-30, build 32).** "When a merged tracklist
-has no gaps it should be passed through the TLE Standard function (adding the # prefix)", and the
-`<list>` tags go. `tlImporter_standardParts()` decides, `tlImporter_standardText()` checks the answer;
-used by `tlImporter_runEditPage()`, `tlImporter_reMergeRun()` and `tlImporter_applyNow()`.
-- Only when there are tracks WITHOUT `# `. A fully numbered list has nothing to gain, and the API would
-  rewrite lines nobody touched (the rule above).
-- The whole list counts, not a chapter: the API takes the `#` off every chapter when one has a gap.
-- The API makes a track of every line (measured: a note, a comment line and `<list>` itself come back
-  as `# Some Words`, `# <!-- .. -->`, `# <list>`). So the tags are taken off, notes above / below the
-  list are kept out (`tlImporter_outsideList()`, stored with the block as `outside`, because the boxes
-  no longer show where the tags were), and a comment line inside the list = no Standard.
-- A single track comes back plain and without its cue: the answer must be numbered and have as many
-  rows as were sent, otherwise the verbatim text stays.
-- Afterwards the box is a normal one (`keepText: false` in the stored block, `tlImporter_keepsText()`),
-  except when there are notes: reformatting the box would number them.
-- Tests: `tlImporterExamples_standard` / `_kept` in `importer_examples.js`, with recorded API answers.
+**The exception: a merged part without gaps gets its `# ` (user rules, 2026-12-30, build 33).** First
+rule: "When a merged tracklist has no gaps it should be passed through the TLE Standard function
+(adding the # prefix)", and the `<list>` tags go. Build 32 did that literally, with the WHOLE list.
+Reported right after: "when i merge tracklist part you merge everything", "the buggy TLE standard
+function should not ruin stuff I already fixed in Part 1 and Part 2" (`T-rwrk` -> `T-Rwrk`,
+`(Original Acetate)` -> `[Original Acetate]`, `''? ("...")''` -> broken quotes, `"Little"` ->
+`'Little'`). **Never take the TLE's text for a marked merge again, not even for the merged part.**
+- `tlImporter_finishParts()` puts `# ` in front of the rows itself. For a list without gaps that is all
+  the TLE's numbering is (measured: also in front of `+ ` rows, rows without a cue, `[??]`).
+- Every part (`;Part 1`, or the whole list without chapters) is looked at on its own: only one whose
+  rows changed is touched, whatever the others look like. So a part is numbered although another
+  one still has a `...`, and one nobody merged into keeps its `<list>` although it could be numbered.
+- The tags follow per part, too: a new `...` puts only that part into `<list>`. One `<list>` around
+  several parts is split where a part leaves it.
+- Notes and comments next to the tracks (`tlImporter_noteLines()`, stored with the block as `notes`,
+  because the boxes do not show the tags) get no `# `; one BETWEEN the tracks = the part is not
+  numbered. Nor is a single track.
+- The box of a marked merge is therefore never reformatted (`tlImporter_keepsText()` = has `adds`).
+- **Apply** runs the same step against the page as it is: deleting the last `...` of a part by hand
+  numbers that part.
+- Tests: `tlImporterExamples_parts` / `_kept` in `importer_examples.js` (page, "Merge" again, Apply).
 
 ## Merge mode
 
