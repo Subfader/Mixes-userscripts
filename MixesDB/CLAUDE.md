@@ -226,6 +226,8 @@
   `position` sets the order: 1 Paste player URL, 2 [mm] > [h:m:s], 3 {{Subfader IDs/}}.
 - The buttons are added by WikiEditor and then moved, which keeps their click handlers and `rel`
   (`PASTE_BUTTON` still finds the paste button).
+- The row's CSS sits in the same function (2026.12.31.2). The site makes labels behind
+  `.fa-nothing.has-label` bold and 1.3em; the row resets that.
 - The id must not start with `mdb`: `onUrlChange()` in `shared/global.js` removes such elements.
 - Tested 2026-12-31 on a live edit page (row and buttons injected by hand, nothing saved): order,
   insert, cursor, undo. Not tested: the installed scripts.

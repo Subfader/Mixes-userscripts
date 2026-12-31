@@ -2,7 +2,7 @@
 // @name         Paste Player URLs (by Subfader)
 // @namespace    https://github.com/Subfader/Mixes-userscripts
 // @author       Subfader
-// @version      2026.12.31.1
+// @version      2026.12.31.2
 // @description  MixesDB edit page: adds a "Paste player URL" button in a second row of the edit toolbar. It reads player URLs from the clipboard, puts them into the {{Player}} template (creates the template if the page has none) and saves the page. Search pages: the edit icon of a result opens in the same tab.
 // @homepageURL  https://www.mixesdb.com/w/Help:MixesDB_userscripts
 // @supportURL   https://discord.com/channels/1258107262833262603/1261652394799005858
@@ -545,12 +545,18 @@
             row = document.createElement( 'div' );
             row.id = 'userscriptsToolbarRow';
             row.className = 'section'; // WikiEditor's own styles for buttons
-            row.style.cssText = 'clear: both; border-top: 1px solid #eee;';
-            row.innerHTML = '<div class="group" style="display: flex; flex-wrap: wrap; float: none; border-right: 0;"></div>';
+            // The label rule undoes the site's big bold text on buttons without an icon.
+            row.innerHTML = `<style>
+                #userscriptsToolbarRow { clear: both; border-top: 1px solid #eee; }
+                #userscriptsToolbarRow .group { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; float: none; border-right: 0; }
+                #userscriptsToolbarRow .oo-ui-buttonElement-button { margin: 0; border-radius: 3px; background: #e4e7ea; }
+                #userscriptsToolbarRow .oo-ui-buttonElement-button:hover { background: #d5d9dd; }
+                #userscriptsToolbarRow .oo-ui-labelElement-label { font-size: inherit; font-weight: normal; }
+            </style><div class="group"></div>`;
             button.closest( '.wikiEditor-ui-toolbar' ).appendChild( row );
         }
         button.style.order = position;
-        row.firstElementChild.appendChild( button );
+        row.querySelector( '.group' ).appendChild( button );
     };
 
     const addButton = ( $textarea ) => {
@@ -642,6 +648,7 @@
 
 /*
  * ## Changelog
+ * 2026.12.31.2  Second toolbar row: every button has its own background.
  * 2026.12.31.1  The button sits in a second toolbar row, together with the buttons of
  *               the MixesDB script.
  * 2026.12.13.2  Folder renamed to Paste_Player_URLs: new @updateURL/@downloadURL. Installed

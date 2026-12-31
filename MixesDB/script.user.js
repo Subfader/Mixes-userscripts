@@ -2,7 +2,7 @@
 // @name         MixesDB (by Subfader)
 // @namespace    https://github.com/Subfader/Mixes-userscripts
 // @author       Subfader
-// @version      2026.12.31.1
+// @version      2026.12.31.2
 // @description  MixesDB tweaks. Hides the "Mark as patrolled" link. Search results page: hides the quick links box and lets the results use the full width. A search from the hearthis.at Upload Helper that lands on a mix page opens the editor and clicks "Paste player URL" (not on Fake/Repeat pages); with the popup option "Edit directly if only 1 search result" also when the search finds exactly one mix page. After the save it waits 1 s and clicks the Upload Helper popup's "Next" (popup option "Auto go to next", on by default). Tracklist Editor (edit pages and standalone): button "[mm] > [h:m:s]", repairs the quotes the editor breaks in rows like ? ("Lyrics"). Edit pages: the text box starts 250px higher and can be resized at its bottom right corner; second toolbar row with the buttons "[mm] > [h:m:s]" and "{{Subfader IDs/}}". Tells the SubMixes app on the same Mac when a mix page was saved.
 // @homepageURL  https://www.mixesdb.com/w/Help:MixesDB_userscripts
 // @supportURL   https://discord.com/channels/1258107262833262603/1261652394799005858
@@ -1158,12 +1158,18 @@
             row = document.createElement( "div" );
             row.id = "userscriptsToolbarRow";
             row.className = "section"; // WikiEditor's own styles for buttons
-            row.style.cssText = "clear: both; border-top: 1px solid #eee;";
-            row.innerHTML = '<div class="group" style="display: flex; flex-wrap: wrap; float: none; border-right: 0;"></div>';
+            // The label rule undoes the site's big bold text on buttons without an icon.
+            row.innerHTML = `<style>
+                #userscriptsToolbarRow { clear: both; border-top: 1px solid #eee; }
+                #userscriptsToolbarRow .group { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; float: none; border-right: 0; }
+                #userscriptsToolbarRow .oo-ui-buttonElement-button { margin: 0; border-radius: 3px; background: #e4e7ea; }
+                #userscriptsToolbarRow .oo-ui-buttonElement-button:hover { background: #d5d9dd; }
+                #userscriptsToolbarRow .oo-ui-labelElement-label { font-size: inherit; font-weight: normal; }
+            </style><div class="group"></div>`;
             button.closest( ".wikiEditor-ui-toolbar" ).appendChild( row );
         }
         button.style.order = position;
-        row.firstElementChild.appendChild( button );
+        row.querySelector( ".group" ).appendChild( button );
     };
 
     const addToolbarButton = ( $textarea, { id, text, title, filters, position, onClick } ) => {
@@ -1229,6 +1235,8 @@
 
 /*
  * ## Changelog
+ * 2026.12.31.2  Second toolbar row: every button has its own background,
+ *               all texts in the same small, normal font.
  * 2026.12.31.1  Edit pages: second toolbar row for the buttons of our userscripts.
  *               "[mm] > [h:m:s]" moved there. New button "{{Subfader IDs/}}": inserts
  *               that text, with the cursor behind the "/".
