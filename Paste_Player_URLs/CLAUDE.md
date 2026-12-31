@@ -22,6 +22,9 @@
   register before the site module does -> the button landed in front of the site's buttons. Fix:
   register only after `mw.loader.using('ext.mixesdb.wiki-editor-custom-toolbar')` (5 s fallback),
   and add to the last `.section-main .group`.
+- Since 2026.12.31.1 the button is then moved to the second row `#userscriptsToolbarRow`
+  (`moveToUserscriptsRow()`, same function in `MixesDB/script.user.js` – change both). See
+  `MixesDB/CLAUDE.md`.
 - `BUTTON_ID` (`pastePlayerUrl`) is clicked from outside: the MixesDB script (`MixesDB/script.user.js`)
   finds `span[rel="pastePlayerUrl"] a.oo-ui-buttonElement-button` after an exact search match from
   the hearthis.at Upload Helper. Renaming the id breaks that silently.

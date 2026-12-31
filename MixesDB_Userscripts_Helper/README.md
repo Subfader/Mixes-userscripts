@@ -81,7 +81,8 @@ app) go where they belong, gaps, tracks and cues you removed in the app go – a
 opens **Show changes**, with the review block above the edit box. All other lines stay exactly as
 they are, also in the other chapters of a page. Only when the merged chapter has no `...` left, its
 tracks get a `#` in front and lose the `<list>` around them. Nothing is saved for you.
-Without this script the chip opens the plain edit form.
+Without this script the chip opens the plain edit form. When the script is too old for what the app
+sent, a line above the columns says so: update it, then press **Merge** in the app again.
 
 ### Edit form: AI formatting review
 

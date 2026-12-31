@@ -2,8 +2,8 @@
 // @name         Paste Player URLs (by Subfader)
 // @namespace    https://github.com/Subfader/Mixes-userscripts
 // @author       Subfader
-// @version      2026.12.13.2
-// @description  MixesDB edit page: adds a "Paste player URL" button to the edit toolbar. It reads player URLs from the clipboard, puts them into the {{Player}} template (creates the template if the page has none) and saves the page. Search pages: the edit icon of a result opens in the same tab.
+// @version      2026.12.31.1
+// @description  MixesDB edit page: adds a "Paste player URL" button in a second row of the edit toolbar. It reads player URLs from the clipboard, puts them into the {{Player}} template (creates the template if the page has none) and saves the page. Search pages: the edit icon of a result opens in the same tab.
 // @homepageURL  https://www.mixesdb.com/w/Help:MixesDB_userscripts
 // @supportURL   https://discord.com/channels/1258107262833262603/1261652394799005858
 // @updateURL    https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/Paste_Player_URLs/script.user.js
@@ -532,6 +532,27 @@
 
     const BUTTON_ID = 'pastePlayerUrl';
 
+    // Second toolbar row for the buttons of all our userscripts. Whichever script
+    // comes first creates it. The same function is in MixesDB/script.user.js –
+    // change both. The id must not start with "mdb": shared/global.js removes such
+    // elements when the URL changes.
+    // WikiEditor can only add buttons to its own row, so they are added there and
+    // moved here right away. "position" keeps the order fixed, whichever script
+    // runs first.
+    const moveToUserscriptsRow = ( button, position ) => {
+        let row = document.getElementById( 'userscriptsToolbarRow' );
+        if ( !row ) {
+            row = document.createElement( 'div' );
+            row.id = 'userscriptsToolbarRow';
+            row.className = 'section'; // WikiEditor's own styles for buttons
+            row.style.cssText = 'clear: both; border-top: 1px solid #eee;';
+            row.innerHTML = '<div class="group" style="display: flex; flex-wrap: wrap; float: none; border-right: 0;"></div>';
+            button.closest( '.wikiEditor-ui-toolbar' ).appendChild( row );
+        }
+        button.style.order = position;
+        row.firstElementChild.appendChild( button );
+    };
+
     const addButton = ( $textarea ) => {
         // Only the main edit box, same check as MixesDB's own toolbar script.
         if ( $textarea.attr( 'id' ) !== 'wpTextbox1' ) {
@@ -540,8 +561,7 @@
         if ( document.querySelector( `[rel="${ BUTTON_ID }"]` ) ) {
             return;
         }
-        // Append to the last group of the main section, so the button ends up
-        // behind the last existing button (normally MixesDB's "insert" group).
+        // Any existing group will do, moveToUserscriptsRow() takes the button out again.
         const lastGroup = $( '.wikiEditor-ui-toolbar .section-main .group' ).last().attr( 'rel' ) || 'insert';
         $textarea.wikiEditor( 'addToToolbar', {
             section: 'main',
@@ -562,6 +582,10 @@
         const $btn = $( `[rel="${ BUTTON_ID }"]` );
         $btn.find( '.oo-ui-iconElement-icon' ).attr( 'class', 'fa fa-lg fa-clipboard has-label' );
         $btn.find( '.oo-ui-labelElement-label' ).text( 'Paste player URL' );
+        if ( $btn.length ) {
+            moveToUserscriptsRow( $btn[ 0 ], 1 );
+            console.log( '[Paste Player URLs] button added to the userscripts toolbar row' );
+        }
     };
 
     /*
@@ -618,6 +642,8 @@
 
 /*
  * ## Changelog
+ * 2026.12.31.1  The button sits in a second toolbar row, together with the buttons of
+ *               the MixesDB script.
  * 2026.12.13.2  Folder renamed to Paste_Player_URLs: new @updateURL/@downloadURL. Installed
  *               copies cannot update from the old path (404); reinstall once.
  * 2026.12.13.1  @name: "Paste player URLs" -> "Paste Player URLs".

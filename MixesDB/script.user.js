@@ -2,8 +2,8 @@
 // @name         MixesDB (by Subfader)
 // @namespace    https://github.com/Subfader/Mixes-userscripts
 // @author       Subfader
-// @version      2026.12.30.2
-// @description  MixesDB tweaks. Hides the "Mark as patrolled" link. Search results page: hides the quick links box and lets the results use the full width. A search from the hearthis.at Upload Helper that lands on a mix page opens the editor and clicks "Paste player URL" (not on Fake/Repeat pages); with the popup option "Edit directly if only 1 search result" also when the search finds exactly one mix page. After the save it waits 1 s and clicks the Upload Helper popup's "Next" (popup option "Auto go to next", on by default). Tracklist Editor (edit pages and standalone): button "[mm] > [h:m:s]", repairs the quotes the editor breaks in rows like ? ("Lyrics"). Edit pages: the text box starts 250px higher and can be resized at its bottom right corner; button "[mm] > [h:m:s]" in its toolbar. Tells the SubMixes app on the same Mac when a mix page was saved.
+// @version      2026.12.31.1
+// @description  MixesDB tweaks. Hides the "Mark as patrolled" link. Search results page: hides the quick links box and lets the results use the full width. A search from the hearthis.at Upload Helper that lands on a mix page opens the editor and clicks "Paste player URL" (not on Fake/Repeat pages); with the popup option "Edit directly if only 1 search result" also when the search finds exactly one mix page. After the save it waits 1 s and clicks the Upload Helper popup's "Next" (popup option "Auto go to next", on by default). Tracklist Editor (edit pages and standalone): button "[mm] > [h:m:s]", repairs the quotes the editor breaks in rows like ? ("Lyrics"). Edit pages: the text box starts 250px higher and can be resized at its bottom right corner; second toolbar row with the buttons "[mm] > [h:m:s]" and "{{Subfader IDs/}}". Tells the SubMixes app on the same Mac when a mix page was saved.
 // @homepageURL  https://www.mixesdb.com/w/Help:MixesDB_userscripts
 // @supportURL   https://discord.com/channels/1258107262833262603/1261652394799005858
 // @updateURL    https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/MixesDB/script.user.js
@@ -1061,13 +1061,27 @@
     };
 
     /*
-     * Toolbar button "[mm] > [h:m:s]" (edit form of mix pages)
+     * Second toolbar row (edit pages): "[mm] > [h:m:s]" (mix pages only) and
+     * "{{Subfader IDs/}}". "Paste player URL" of Paste Player URLs sits there too.
      *
-     * The same conversion as the Tracklist Editor's button, but on the page's
+     * "[mm] > [h:m:s]" does the same conversion as the Tracklist Editor's button, but on the page's
      * own text box, and only inside its "== Tracklist ==" section.
      */
 
-    const TOOLBAR_BUTTON_ID = "mdbMinsToDur";
+    // Puts text over start–end of the text box. insertText keeps the browser's own
+    // undo (Cmd+Z) and fires "input", which the site needs to keep its Tracklist
+    // Editor in step. Setting the value does neither, so it is only the fallback.
+    const replaceInTextarea = ( textarea, start, end, insert ) => {
+        const text = textarea.value;
+        const expected = text.slice( 0, start ) + insert + text.slice( end );
+        textarea.focus( { preventScroll: true } );
+        textarea.setSelectionRange( start, end );
+        document.execCommand( "insertText", false, insert );
+        if ( textarea.value !== expected ) {
+            textarea.value = expected;
+            textarea.dispatchEvent( new Event( "input", { bubbles: true } ) );
+        }
+    };
 
     // The section's body: from the end of the "== Tracklist ==" line to the next
     // heading or the first category. Copy of tlImporter_findTracklistSection() in
@@ -1094,64 +1108,106 @@
 
         const scrollTop = textarea.scrollTop;
         const caret = textarea.selectionStart;
-        textarea.focus( { preventScroll: true } );
-        textarea.setSelectionRange( section.start, section.end );
-        // insertText keeps the browser's own undo (Cmd+Z) and fires "input", which
-        // the site needs to keep its Tracklist Editor in step. Setting the value
-        // does neither, so it is only the fallback.
-        const expected = text.slice( 0, section.start ) + result.text + text.slice( section.end );
-        document.execCommand( "insertText", false, result.text );
-        if ( textarea.value !== expected ) {
-            textarea.value = expected;
-            textarea.dispatchEvent( new Event( "input", { bubbles: true } ) );
-        }
+        replaceInTextarea( textarea, section.start, section.end, result.text );
         textarea.setSelectionRange( caret, caret );
         textarea.scrollTop = scrollTop;
         logEditor( "toolbar: " + result.count + " cues converted to " + result.format );
     };
 
-    const addToolbarButton = ( $textarea ) => {
-        const textarea = $textarea[ 0 ];
-        if ( !textarea || textarea.id !== "wpTextbox1" ) return;
-        if ( document.querySelector( '[rel="' + TOOLBAR_BUTTON_ID + '"]' ) ) return;
+    // At the cursor (a selection is replaced); the cursor ends up behind the "/",
+    // ready for the template's name.
+    const SUBFADER_IDS = "{{Subfader IDs/}}";
+
+    const onToolbarSubfaderIds = ( textarea ) => {
+        const { selectionStart: start, selectionEnd: end, scrollTop } = textarea;
+        replaceInTextarea( textarea, start, end, SUBFADER_IDS );
+        const caret = start + SUBFADER_IDS.indexOf( "}}" );
+        textarea.setSelectionRange( caret, caret );
+        textarea.scrollTop = scrollTop;
+        logEditor( "toolbar: " + SUBFADER_IDS + " inserted at " + start );
+    };
+
+    const TOOLBAR_BUTTONS = [
+        {
+            id: "mdbMinsToDur",
+            text: "[mm] > [h:m:s]",
+            title: 'Tracklist: switch "[mm]" or "[mmm]" to "[h:mm]", e.g. "[155]" to "[2:35]"',
+            filters: [ "body.ns-0" ], // mix pages, like the site's own tracklist buttons
+            position: 2, // 1 is "Paste player URL"
+            onClick: onToolbarMinsToDur
+        },
+        {
+            id: "mdbSubfaderIds",
+            text: SUBFADER_IDS,
+            title: "Insert " + SUBFADER_IDS + " at the cursor",
+            position: 3,
+            onClick: onToolbarSubfaderIds
+        }
+    ];
+
+    // Second toolbar row for the buttons of all our userscripts. Whichever script
+    // comes first creates it. The same function is in Paste_Player_URLs/script.user.js –
+    // change both. The id must not start with "mdb": shared/global.js removes such
+    // elements when the URL changes.
+    // WikiEditor can only add buttons to its own row, so they are added there and
+    // moved here right away. "position" keeps the order fixed, whichever script
+    // runs first.
+    const moveToUserscriptsRow = ( button, position ) => {
+        let row = document.getElementById( "userscriptsToolbarRow" );
+        if ( !row ) {
+            row = document.createElement( "div" );
+            row.id = "userscriptsToolbarRow";
+            row.className = "section"; // WikiEditor's own styles for buttons
+            row.style.cssText = "clear: both; border-top: 1px solid #eee;";
+            row.innerHTML = '<div class="group" style="display: flex; flex-wrap: wrap; float: none; border-right: 0;"></div>';
+            button.closest( ".wikiEditor-ui-toolbar" ).appendChild( row );
+        }
+        button.style.order = position;
+        row.firstElementChild.appendChild( button );
+    };
+
+    const addToolbarButton = ( $textarea, { id, text, title, filters, position, onClick } ) => {
+        const findButton = () => document.querySelector( '[rel="' + id + '"]' );
+        if ( findButton() ) return;
         const groups = document.querySelectorAll( ".wikiEditor-ui-toolbar .section-main .group" );
         const lastGroup = groups.length ? groups[ groups.length - 1 ].getAttribute( "rel" ) : "insert";
-        $textarea.wikiEditor( "addToToolbar", {
-            section: "main",
-            group: lastGroup,
-            tools: {
-                [ TOOLBAR_BUTTON_ID ]: {
-                    label: 'Tracklist: switch "[mm]" or "[mmm]" to "[h:mm]", e.g. "[155]" to "[2:35]"',
-                    filters: [ "body.ns-0" ], // mix pages, like the site's own tracklist buttons
-                    type: "button",
-                    oouiIcon: "nothing",
-                    action: { type: "callback", execute: () => onToolbarMinsToDur( textarea ) }
-                }
-            }
-        } );
-        const button = document.querySelector( '[rel="' + TOOLBAR_BUTTON_ID + '"]' );
-        if ( !button ) return logEditor( "toolbar: button not added (no mix page)" );
+        const tool = {
+            label: title,
+            type: "button",
+            oouiIcon: "nothing",
+            action: { type: "callback", execute: () => onClick( $textarea[ 0 ] ) }
+        };
+        if ( filters ) tool.filters = filters;
+        $textarea.wikiEditor( "addToToolbar", { section: "main", group: lastGroup, tools: { [ id ]: tool } } );
+        const button = findButton();
+        if ( !button ) return logEditor( "toolbar: " + text + " not added" + ( filters ? " (no mix page)" : "" ) );
         // Same markup as the site's text buttons ("[Cat]").
         const icon = button.querySelector( ".oo-ui-iconElement-icon" );
         const label = button.querySelector( ".oo-ui-labelElement-label" );
         if ( icon ) icon.className = "fa fa-lg fa-nothing has-label";
-        if ( label ) label.textContent = "[mm] > [h:m:s]";
-        logEditor( "toolbar: button added" );
+        if ( label ) label.textContent = text;
+        moveToUserscriptsRow( button, position );
+        logEditor( "toolbar: " + text + " added" );
     };
 
-    // Only after the site's own toolbar module, so our button lands behind its
-    // buttons: mw.hook runs its handlers in the order they were added, and also
+    const addToolbarButtons = ( $textarea ) => {
+        if ( !$textarea[ 0 ] || $textarea[ 0 ].id !== "wpTextbox1" ) return;
+        TOOLBAR_BUTTONS.forEach( ( button ) => addToolbarButton( $textarea, button ) );
+    };
+
+    // Only after the site's own toolbar module, which creates the group we add to:
+    // mw.hook runs its handlers in the order they were added, and also
     // right away if the toolbar is there already.
     const watchToolbar = () => {
         let registered = false;
         const register = () => {
             if ( registered ) return;
             registered = true;
-            mw.hook( "wikiEditor.toolbarReady" ).add( addToolbarButton );
+            mw.hook( "wikiEditor.toolbarReady" ).add( addToolbarButtons );
         };
         waitFor( () => mw.loader && mw.loader.using && mw.hook,
             () => mw.loader.using( "ext.mixesdb.wiki-editor-custom-toolbar" ).then( register, register ),
-            "toolbar: mw.loader never showed up – button not added" );
+            "toolbar: mw.loader never showed up – buttons not added" );
         setTimeout( register, 5000 ); // in case that module never answers
     };
 
@@ -1173,6 +1229,9 @@
 
 /*
  * ## Changelog
+ * 2026.12.31.1  Edit pages: second toolbar row for the buttons of our userscripts.
+ *               "[mm] > [h:m:s]" moved there. New button "{{Subfader IDs/}}": inserts
+ *               that text, with the cursor behind the "/".
  * 2026.12.30.2  Edit pages: the text box starts 250px higher. Mix pages: button
  *               "[mm] > [h:m:s]" in the toolbar above it, changes only the cues in
  *               the "== Tracklist ==" section.

@@ -976,6 +976,23 @@ function tlImporter_additionsFromHash( candidate ) {
     return m[1];
 }
 
+// tlImporter_outdatedNote
+// The sender says which build of merge_core.js knows everything it sends (&mdbTlImporterNeeds=34).
+// An older copy doesn't fail, it just leaves out what it doesn't know: a track removed in the
+// SubMixes app stayed on the page (2026-12-31) because the browser still had the build of the day before.
+// "" when this copy is new enough, or nothing was said.
+function tlImporter_outdatedNote() {
+    var m = String( location.hash || "" ).match( /[#&]mdbTlImporterNeeds=(\d+)/ ),
+        needs = m ? parseInt( m[1], 10 ) : 0;
+
+    if( needs <= tlImporter_build ) return "";
+
+    log( "tlImporter: merge_core.js is build " + tlImporter_build + ", the sender needs " + needs + "." );
+
+    return "This userscript is too old for what SubMixes sent (merge build " + tlImporter_build + ", needed: " + needs
+        + "). Some changes may be missing. Update MixesDB Userscripts Helper, then press Merge in the app again.";
+}
+
 // tlImporter_senderFromHash
 // The userscript that built the Insert/Merge link (&mdbTlImporterFrom=TrackId.net). "" for a
 // link from before the parameter existed - the claim then falls back to "first one here".
@@ -2646,6 +2663,8 @@ function tlImporter_renderDiffView( data ) {
     // merge mode's reason line, back from the stored block - see tlImporter_handNote. After
     // the columns are in, because it hangs itself in front of them
     if( hand && data.handNote ) tlImporter_handNote( wrap, data.handNote );
+    // the same line for a script that is older than the sender needs
+    else if( data.scriptNote ) tlImporter_handNote( wrap, data.scriptNote );
 
     // and its action row, which hangs itself behind them
     if( hand ) tlImporter_handActions( wrap );
@@ -3063,6 +3082,7 @@ function tlImporter_runEditPage() {
         var chapterView = {
             mode: mode,
             chapters: true,
+            scriptNote: tlImporter_outdatedNote(),
             // which side the ";Name" rows are on - only the wording of the review block reads
             // it, and a stored block from before this field existed means "page"
             chaptersFrom: pageChapters ? "page" : "candidate",
@@ -3178,6 +3198,7 @@ function tlImporter_runEditPage() {
             // the marks stay with the block, so "Merge again" reads the same candidate the same way
             adds: adds,
             notes: notes,
+            scriptNote: tlImporter_outdatedNote(),
             items: diffItems,
             originalItems: originalItems,
             mergedTl: changed ? finalTl : read.tlText,

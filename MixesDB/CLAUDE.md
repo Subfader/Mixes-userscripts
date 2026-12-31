@@ -214,7 +214,18 @@
   works and `input` fires (sync with the Tracklist Editor).
 - `findTracklistSection()` is a copy of `tlImporter_findTracklistSection()` in
   `shared/tracklist_importer/merge_core.js`. Change both.
-- Registered after `ext.mixesdb.wiki-editor-custom-toolbar`, like in Paste Player URLs; which of
-  the two buttons comes first depends on the script order.
+- Registered after `ext.mixesdb.wiki-editor-custom-toolbar`, like in Paste Player URLs.
 - Tested 2026-12-30 on a local mock page (fake `mw` and toolbar): 450 -> 700 px, only the section's cues
   changed, undo, notes without a section / without cues. Not tested: the real edit form.
+
+## Second toolbar row (2026.12.31.1)
+- `#userscriptsToolbarRow` holds the toolbar buttons of ALL our userscripts (user request). New
+  toolbar buttons go there, not into the site's row.
+- `moveToUserscriptsRow()` exists twice, here and in `Paste_Player_URLs/script.user.js` (neither
+  loads shared files). Change both. Whichever script runs first creates the row; the fixed
+  `position` sets the order: 1 Paste player URL, 2 [mm] > [h:m:s], 3 {{Subfader IDs/}}.
+- The buttons are added by WikiEditor and then moved, which keeps their click handlers and `rel`
+  (`PASTE_BUTTON` still finds the paste button).
+- The id must not start with `mdb`: `onUrlChange()` in `shared/global.js` removes such elements.
+- Tested 2026-12-31 on a live edit page (row and buttons injected by hand, nothing saved): order,
+  insert, cursor, undo. Not tested: the installed scripts.

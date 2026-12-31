@@ -61,6 +61,10 @@ longer fit and the plain merge reformats the list. An `x` row the merge could NO
 Build 34 (2026-12-30, the app can remove any track): `x` also stands on named rows. They go only while
 the page's line (without `# `) is the same as the app read it, a corrected title, cue or an HTML comment keeps
 the row. No new letter, older copies just leave such rows in (orange).
+Build 35 (2026-12-31, reported: a removed track was still on the page. The browser ran build 33, build 34 was
+published but not installed): the app sends `&mdbTlImporterNeeds=<build>`, `tlImporter_outdatedNote()` compares it with
+`tlImporter_build` and the review block says so. After a change of what the marks can do, raise `tlImporter_build` here
+AND `MixesDBMergeLink.scriptBuild` in the app. The replayed merge of that report is an example.
 Known: the box prints text without italics INSIDE it, so merging a renamed track out of the box loses them.
 
 **A marked merge writes the news and nothing else (user rule, 2026-12-29).** Reported: the chip

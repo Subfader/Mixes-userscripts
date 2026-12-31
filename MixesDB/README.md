@@ -52,9 +52,20 @@ are. The Tracklist Editor's **Undo** button takes it back.
 After the click the whole tracklist is selected, ready to copy – also when there was nothing to
 convert.
 
+### Second toolbar row
+
+On edit pages, the toolbar above the text box gets a second row for the buttons of our userscripts:
+**Paste player URL** (from [Paste Player URLs](../Paste_Player_URLs/), if installed),
+**[mm] > [h:m:s]** and **{{Subfader IDs/}}**.
+
+### Subfader IDs button
+
+The **{{Subfader IDs/}}** button inserts exactly that text at the cursor. The cursor then stands
+behind the `/`, ready for the name. Selected text is replaced; Cmd+Z / Ctrl+Z takes it back.
+
 ### Minutes to h:m:s in the toolbar
 
-On edit pages of mixes, the toolbar above the text box gets the same **[mm] > [h:m:s]** button. It
+On edit pages of mixes, the second toolbar row gets the same **[mm] > [h:m:s]** button. It
 converts the cues right in the page text, but only in the `== Tracklist ==` section. Cmd+Z / Ctrl+Z
 in the text box takes it back.
 

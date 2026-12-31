@@ -1589,6 +1589,14 @@ var tlImporterExamples_parts = [
         expect: "== Tracklist ==\n<list>\n[00] A One - Foo\n<!-- a note -->\n[05] B Two - Bar\n</list>"
     },
     {
+        // reported 2026-12-31: a "?" got the name of the track behind it, which the reader removed
+        name: "a removed track with the name of the one in front of it",
+        pageText: "== Tracklist ==\n\n<list>\n[24] Kitano - For The King [Dikso]\n[28] ?\n...\n[31] DA Rebels - House Nation Under A Groove\n[35] Jaffa Surfa - Doin Hauz [All Inn]\n</list>",
+        candidate: "[24] Kitano - For The King [Dikso]\n[29] DA Rebels - House Nation Under A Groove [Ugly - UGM 012]\n...\n[31] DA Rebels - House Nation Under A Groove\n[35] Jaffa Surfa - Doin Hauz [All Inn]",
+        adds: "pvxxp",
+        expect: "== Tracklist ==\n\n# [24] Kitano - For The King [Dikso]\n# [29] DA Rebels - House Nation Under A Groove [Ugly - UGM 012]\n# [35] Jaffa Surfa - Doin Hauz [All Inn]"
+    },
+    {
         name: "a single track",
         pageText: "== Tracklist ==\n<list>\n[00] ?\n</list>",
         candidate: "[00] A One - Foo",

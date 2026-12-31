@@ -3308,4 +3308,7 @@ function tlImporter_updateTlCategory( pageText, status ) {
 // The build stamp says WHICH copy runs. Tampermonkey keeps an @require per URL forever, so a
 // script installed before a push keeps the old file under the new ?v- URL; the console line is
 // the only way to tell from the page. Raise it with every change to this file.
-tlImporter_log( "merge_core.js loaded (build 34: tracks with a name can be removed, too)" );
+// Since build 35 a sender can say which build it needs (&mdbTlImporterNeeds=34, the SubMixes app), and the review
+// block says so when this copy is older - see tlImporter_outdatedNote in funcs.js.
+var tlImporter_build = 35;
+tlImporter_log( "merge_core.js loaded (build " + tlImporter_build + ": says when it is too old for the sender)" );

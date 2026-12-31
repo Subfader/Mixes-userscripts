@@ -10,8 +10,8 @@ page, with one click in the edit toolbar.
 
 ### Paste button in the edit toolbar
 
-A **"Paste player URL"** button sits behind the last button of the edit toolbar. A click reads
-the clipboard and puts every http(s) URL in it into the `{{Player}}` template. URLs that are
+A **"Paste player URL"** button sits in a second row of the edit toolbar, together with the
+toolbar buttons of the [MixesDB](../MixesDB/) script. A click reads the clipboard and puts every http(s) URL in it into the `{{Player}}` template. URLs that are
 already in the template are skipped. The browser asks for clipboard permission on first use.
 
 ### Where the new URL goes

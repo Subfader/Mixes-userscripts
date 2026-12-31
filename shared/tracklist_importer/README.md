@@ -188,6 +188,8 @@ The green **Merge** chip in the SubMixes app opens the same edit form. Its candi
 second tracklist but the page's own, with what Shazam heard and what you changed in the app, and
 the link says which rows are new. So nothing is matched by guess:
 
+- the link also says which version of the merge it needs. When the installed one is older, a line above
+  the columns says so (some changes may be missing then: update the script and press **Merge** again)
 - a `?` row gets the found name and keeps its cue and label
 - a found name the app sends in italics (`''Artist - Title (ID Rework)''`) keeps them
 - a track without a readable cue gets the found one
