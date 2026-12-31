@@ -2,7 +2,7 @@
 // @name         MixesDB (by Subfader)
 // @namespace    https://github.com/Subfader/Mixes-userscripts
 // @author       Subfader
-// @version      2026.12.31.2
+// @version      2026.12.31.3
 // @description  MixesDB tweaks. Hides the "Mark as patrolled" link. Search results page: hides the quick links box and lets the results use the full width. A search from the hearthis.at Upload Helper that lands on a mix page opens the editor and clicks "Paste player URL" (not on Fake/Repeat pages); with the popup option "Edit directly if only 1 search result" also when the search finds exactly one mix page. After the save it waits 1 s and clicks the Upload Helper popup's "Next" (popup option "Auto go to next", on by default). Tracklist Editor (edit pages and standalone): button "[mm] > [h:m:s]", repairs the quotes the editor breaks in rows like ? ("Lyrics"). Edit pages: the text box starts 250px higher and can be resized at its bottom right corner; second toolbar row with the buttons "[mm] > [h:m:s]" and "{{Subfader IDs/}}". Tells the SubMixes app on the same Mac when a mix page was saved.
 // @homepageURL  https://www.mixesdb.com/w/Help:MixesDB_userscripts
 // @supportURL   https://discord.com/channels/1258107262833262603/1261652394799005858
@@ -1114,17 +1114,21 @@
         logEditor( "toolbar: " + result.count + " cues converted to " + result.format );
     };
 
-    // At the cursor (a selection is replaced); the cursor ends up behind the "/",
-    // ready for the template's name.
+    // At the cursor. Selected text becomes the template's name (behind the "/"),
+    // without the blanks around it, which stay outside. The cursor ends up in front
+    // of the "}}": behind the name, or ready to type it.
     const SUBFADER_IDS = "{{Subfader IDs/}}";
 
     const onToolbarSubfaderIds = ( textarea ) => {
         const { selectionStart: start, selectionEnd: end, scrollTop } = textarea;
-        replaceInTextarea( textarea, start, end, SUBFADER_IDS );
-        const caret = start + SUBFADER_IDS.indexOf( "}}" );
+        const [ , before, name, after ] = /^(\s*)([\s\S]*?)(\s*)$/.exec( textarea.value.slice( start, end ) );
+        const nameAt = SUBFADER_IDS.indexOf( "}}" );
+        const insert = SUBFADER_IDS.slice( 0, nameAt ) + name + SUBFADER_IDS.slice( nameAt );
+        replaceInTextarea( textarea, start, end, before + insert + after );
+        const caret = start + before.length + nameAt + name.length;
         textarea.setSelectionRange( caret, caret );
         textarea.scrollTop = scrollTop;
-        logEditor( "toolbar: " + SUBFADER_IDS + " inserted at " + start );
+        logEditor( "toolbar: " + insert + " inserted at " + start );
     };
 
     const TOOLBAR_BUTTONS = [
@@ -1235,6 +1239,8 @@
 
 /*
  * ## Changelog
+ * 2026.12.31.3  "{{Subfader IDs/}}": selected text is put behind the "/"
+ *               instead of being replaced.
  * 2026.12.31.2  Second toolbar row: every button has its own background,
  *               all texts in the same small, normal font.
  * 2026.12.31.1  Edit pages: second toolbar row for the buttons of our userscripts.

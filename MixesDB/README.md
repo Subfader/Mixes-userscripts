@@ -61,7 +61,8 @@ On edit pages, the toolbar above the text box gets a second row for the buttons 
 ### Subfader IDs button
 
 The **{{Subfader IDs/}}** button inserts exactly that text at the cursor. The cursor then stands
-behind the `/`, ready for the name. Selected text is replaced; Cmd+Z / Ctrl+Z takes it back.
+behind the `/`, ready for the name. Selected text is taken as the name and put behind the `/`, e.g.
+`{{Subfader IDs/Shake Your Body}}`. Cmd+Z / Ctrl+Z takes it back.
 
 ### Minutes to h:m:s in the toolbar
 
