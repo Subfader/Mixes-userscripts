@@ -1,13 +1,13 @@
 // ==UserScript==
-// @name         MixesDB Dark mode (by Subfader)
+// @name         MixesDB Dark Mode (by Subfader)
 // @namespace    https://github.com/Subfader/Mixes-userscripts
 // @author       Subfader
-// @version      2027.01.01.2
+// @version      2027.01.01.3
 // @description  Dark mode for MixesDB that follows the macOS appearance, also for the hearthis.at and SoundCloud players on it. Link in the tools box: Darker, Lighter or Off.
 // @homepageURL  https://www.mixesdb.com/w/Help:MixesDB_userscripts
 // @supportURL   https://discord.com/channels/1258107262833262603/1261652394799005858
-// @updateURL    https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/MixesDB_Dark_mode/script.user.js
-// @downloadURL  https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/MixesDB_Dark_mode/script.user.js
+// @updateURL    https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/MixesDB_Dark_Mode/script.user.js
+// @downloadURL  https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/MixesDB_Dark_Mode/script.user.js
 // @match        https://www.mixesdb.com/w/*
 // @match        https://mixesdb.com/w/*
 // @match        https://www.mixesdb.com/tools/tracklist_editor/*
@@ -38,7 +38,7 @@
 
     if( !isWiki ) {
         // Diagnostics: tells in the console whether the script reached the player
-        if( window.top !== window.self ) console.log( "[MixesDB Dark mode] in player frame", location.hostname, "embedded by", document.referrer || "(no referrer)" );
+        if( window.top !== window.self ) console.log( "[MixesDB Dark Mode] in player frame", location.hostname, "embedded by", document.referrer || "(no referrer)" );
         if( window.top !== window.self && /^https:\/\/(www\.)?mixesdb\.com\//.test( document.referrer ) ) {
             // The mode lives in the wiki's localStorage, which a player cannot
             // read: ask the page, and follow whenever it is switched
@@ -332,7 +332,7 @@
 
     function applyMode() {
         const mode = getMode();
-        console.log( "[MixesDB Dark mode] mode", mode );
+        console.log( "[MixesDB Dark Mode] mode", mode );
         darkStyle.media = mode === "Off" ? "not all" : "all";
         document.documentElement.toggleAttribute( "data-mdb-dark-darker", mode === "Darker" );
 
@@ -381,6 +381,7 @@
 
 /*
  * ## Changelog
+ * 2027.01.01.3  Renamed to "MixesDB Dark Mode".
  * 2027.01.01.2  Renamed to "MixesDB Dark mode". Tools box link cycles Darker
  *               (default), Lighter, Off.
  * 2027.01.01.1  New script: the dark mode of the MixesDB script (history up to

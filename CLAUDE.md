@@ -125,7 +125,9 @@ Userscripts that help contributors of the mixesdb.com (MixesDB) Wiki.
 
 ## Userscript Header Conventions
 Every script must start with a complete `==UserScript==` metadata block:
-- `@name` - short, descriptive, in English, ending in ` (by Subfader)` (added to every script on
+- `@name` - short, descriptive, in English, in Title Case (`MixesDB Dark Mode`, not `Dark mode`;
+  site names keep their own spelling), folder name likewise. Warn the user when a name they give
+  or an existing one breaks this. Ends in ` (by Subfader)` (added to every script on
   2026-11-30, so the installed copies are told apart from the old "(by MixesDB)" ones)
 - `@namespace` - use `https://github.com/<user>/<repo>`
 - `@version` - YYYY.MM.DD.N, bump on every functional change. `N` starts at `1` on each new calendar date (not a running total across dates) and increments for further changes that same date - so the first change on a new day is `.1`, not a continuation of the previous day's last `N`. At the end of a task, always tell me which version you bumped to.

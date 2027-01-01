@@ -1,4 +1,4 @@
-# MixesDB Dark mode – working notes
+# MixesDB Dark Mode – working notes
 
 - Split off the MixesDB script on 2027-01-01 (user request). No `@require`, `@grant none`,
   CSS inline at `document-start`. Version numbers 2027.01.01.1-.31 below are the MixesDB script's.

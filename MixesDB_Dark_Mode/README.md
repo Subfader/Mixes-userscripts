@@ -1,10 +1,10 @@
-# MixesDB Dark mode
+# MixesDB Dark Mode
 
 Turns MixesDB dark along with the system appearance.
 
 - **Runs on:** mixesdb.com/w/*, the [standalone Tracklist Editor](https://www.mixesdb.com/tools/tracklist_editor/), and the
   hearthis.at and SoundCloud players on MixesDB
-- **Install:** [script.user.js](https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/MixesDB_Dark_mode/script.user.js)
+- **Install:** [script.user.js](https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/MixesDB_Dark_Mode/script.user.js)
 - **Shared features:** none
 
 ## Features
