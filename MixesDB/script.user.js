@@ -2,8 +2,8 @@
 // @name         MixesDB (by Subfader)
 // @namespace    https://github.com/Subfader/Mixes-userscripts
 // @author       Subfader
-// @version      2027.01.01.6
-// @description  MixesDB tweaks. Dark mode that follows the macOS appearance. Hides the "Mark as patrolled" link. Search results page: hides the quick links box and lets the results use the full width. A search from the hearthis.at Upload Helper that lands on a mix page opens the editor and clicks "Paste player URL" (not on Fake/Repeat pages); with the popup option "Edit directly if only 1 search result" also when the search finds exactly one mix page. After the save it waits 1 s and clicks the Upload Helper popup's "Next" (popup option "Auto go to next", on by default). Tracklist Editor (edit pages and standalone): button "[mm] > [h:m:s]", repairs the quotes the editor breaks in rows like ? ("Lyrics"). Edit pages: the text box starts 250px higher and can be resized at its bottom right corner; second toolbar row with the buttons "[mm] > [h:m:s]" and "{{Subfader IDs/}}". Tells the SubMixes app on the same Mac when a mix page was saved.
+// @version      2027.01.01.16
+// @description  MixesDB tweaks. Monospace text (tracklists, text boxes) in 11px. Dark mode that follows the macOS appearance. Hides the "Mark as patrolled" link. Search results page: hides the quick links box lets the results use the full width and highlights the searched words, also on a page opened from the results. A search from the hearthis.at Upload Helper that lands on a mix page opens the editor and clicks "Paste player URL" (not on Fake/Repeat pages); with the popup option "Edit directly if only 1 search result" also when the search finds exactly one mix page. After the save it waits 1 s and clicks the Upload Helper popup's "Next" (popup option "Auto go to next", on by default). Tracklist Editor (edit pages and standalone): button "[mm] > [h:m:s]", repairs the quotes the editor breaks in rows like ? ("Lyrics"). Edit pages: the text box starts 250px higher and can be resized at its bottom right corner; second toolbar row with the buttons "[mm] > [h:m:s]" and "{{Subfader IDs/}}". Tells the SubMixes app on the same Mac when a mix page was saved.
 // @homepageURL  https://www.mixesdb.com/w/Help:MixesDB_userscripts
 // @supportURL   https://discord.com/channels/1258107262833262603/1261652394799005858
 // @updateURL    https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/MixesDB/script.user.js
@@ -53,6 +53,9 @@
         // elsewhere (e.g. in a special page's own markup) stays visible.
         "#mw-content-text .patrollink { display: none; }",
 
+        // Every page: the "Powered by MediaWiki" icon in the footer, not wanted.
+        "#f-poweredbyico { display: none !important; }",
+
         // Search results page: the box of quick links next to the results is
         // not needed – hiding it frees the space for the results.
         SEARCH_PAGE + " .mixesdb-search-quick-links { display: none; }",
@@ -65,6 +68,75 @@
         // specific later.
         SEARCH_PAGE + " .mw-search-results-container," +
         SEARCH_PAGE + " .mw-search-results-info { width: inherit !important; }",
+
+        // Search results and opened result: the searched words, see "Highlighted keywords".
+        // Translucent, so it works on light and dark and keeps the text color.
+        "::highlight(mdb-keywords) { background-color: rgba(255,176,0,.38); }",
+
+        // Every monospace text (the site's "Consolas, monospace" rules:
+        // tracklists, text boxes, search fields, code) in 11px instead of the
+        // site's 12 or 13px. The list is the site's own selectors, read from its
+        // style sheets on 2027-01-01.
+        'body.non-mobile.ns-0 ol,' +
+        'body.non-mobile.ns-100 ol,' +
+        'body.non-mobile .transcluded ol,' +
+        'body.non-mobile #Tracklist + ul,' +
+        'body.non-mobile #Tracklist + :not(.mw-heading2):not(h2) + ul,' +
+        'body.non-mobile #Tracklist + :not(.mw-heading2):not(h2) + :not(.mw-heading2):not(h2) + ul,' +
+        'body.non-mobile #Tracklist + :not(.mw-heading2):not(h2) + :not(.mw-heading2):not(h2) + :not(.mw-heading2):not(h2) + ul,' +
+        'body.non-mobile #Tracklist + :not(.mw-heading2):not(h2) + :not(.mw-heading2):not(h2) + :not(.mw-heading2):not(h2) + :not(.mw-heading2):not(h2) + ul,' +
+        'body.non-mobile #Tracklist + :not(.mw-heading2):not(h2) + :not(.mw-heading2):not(h2) + :not(.mw-heading2):not(h2) + :not(.mw-heading2):not(h2) + :not(.mw-heading2):not(h2) + ul,' +
+        'body.non-mobile .ExplorerTracklist + ul,' +
+        'body.non-mobile .ExplorerTracklist + * + ul,' +
+        'body.non-mobile .ExplorerTracklist + * + * + ul,' +
+        'body.non-mobile .ExplorerTracklist + * + * + * + ul,' +
+        'body.non-mobile.ns-0 div#mw-content-text div.list,' +
+        'body.non-mobile #lightbox.ns-0 div.list,' +
+        'body.non-mobile .transcluded div.list,' +
+        'body.non-mobile.ns-12 div#mw-content-text div.list,' +
+        'body.non-mobile.ns-4 div#mw-content-text div.list,' +
+        'body.non-mobile #tracklist li,' +
+        'body.non-mobile #tracklist div.list,' +
+        'body.non-mobile .ExplorerTracklist div.list,' +
+        'body.non-mobile .ExplorerTracklist li,' +
+        'div.list div a,' +
+        '#lightbox li.aff-api-todo,' +
+        '#lightbox .affList-apiDone,' +
+        '#wpTextbox1,' +
+        '#tlEditor-textarea,' +
+        '#tlEditor-formActions textarea,' +
+        'textarea#dropzone-info,' +
+        '.ajaxUpload-Textarea,' +
+        '.diff-editfont-monospace .diff-context,' +
+        '.wikiEditor-ui textarea#find,' +
+        '.wikiEditor-ui textarea#replace,' +
+        '.page-Special_ReplaceText textarea,' +
+        '.page-Special_ReplaceText input,' +
+        'input#searchText,' +
+        'input.add,' +
+        'td.mw-input input,' +
+        'td.mw-input textarea,' +
+        'input#mw-search-cat,' +
+        'input#searchInput,' +
+        'div.gsc-input-box input,' +
+        'input#catSearch,' +
+        'input#search,' +
+        '.flow-board input.mw-ui-input,' +
+        '#powerSearchText,' +
+        'input[name="wpNewTitleMain"],' +
+        '.cs-comments textarea,' +
+        'code,' +
+        'tt,' +
+        '.tt,' +
+        'pre,' +
+        'div.mw-geshi pre,' +
+        'div.mw-geshi div,' +
+        'a.fontNormal,' +
+        '.monospace,' +
+        '.mono,' +
+        '.my-buttons-addMix a,' +
+        '.playDur,' +
+        '.idSampleDuration { font-size: 11px !important; }',
 
         // Edit pages: the corner to drag the text box taller or smaller.
         // WikiEditor turns it off ("resize: none") for its own drag bar, which
@@ -100,7 +172,7 @@
         --mdb-text2: rgba(255,255,255,.55);
         --mdb-text3: rgba(255,255,255,.3);
         --mdb-link: #419cff;
-        --mdb-visited: #8188d8;
+        --mdb-visited: #7b86e8;
         --mdb-red: #ff6961;
         --mdb-orange: #ff9f0a;
         --mdb-green: #32d74b;
@@ -112,9 +184,8 @@
 
     /* Page and surfaces */
     html, html body { background: var(--mdb-bg) !important; color: var(--mdb-text); }
-    html body #content, html body .mw-body, html body .ns-12 #content, html body #footer, html body .mw-footer,
-    html body .mw-portlet > div, html body .pBody, html body #lightbox, html body #searchBody, html body .menu-toggle,
-    html body [class*="ns-"] #content {
+    html body #content, html body .mw-body, html body[class*="ns-"] #content, html body #footer, html body .mw-footer,
+    html body .mw-portlet > div, html body .pBody, html body #lightbox, html body #searchBody, html body .menu-toggle {
         background-color: var(--mdb-surface) !important; color: var(--mdb-text); border-color: var(--mdb-line) !important;
     }
 
@@ -152,6 +223,9 @@
     html body :is(.errorbox, .fake, div.warning, span.warning, #MultiID, .noeditmoveicons.fake, .mw-message-box-error) { background-color: var(--mdb-tint-red) !important; }
     html body :is(hr, .divider) { background-color: var(--mdb-line); border-color: var(--mdb-line) !important; color: var(--mdb-line); }
 
+    /* Explorer form: the site's light dotted separators look like noise on dark */
+    html body :is(.dottedTop, table.ExplorerForm :is(th, td)) { border-top-style: solid !important; border-top-color: var(--mdb-line) !important; }
+
     /* Explorer and category results: light title bar and tracklist box */
     html body :is(.explorerTitle, .explorerTitlePl) { background-color: var(--mdb-hover) !important; color: var(--mdb-text); border-color: var(--mdb-line) !important; }
     html body .ExplorerTracklist { background-color: var(--mdb-surface) !important; color: var(--mdb-text) !important; border-color: var(--mdb-line) !important; }
@@ -170,7 +244,9 @@
     html body :is(.tablehover:hover, tr.highlight td, .page-Special_RecentChanges #mw-content-text table tr:hover) { background-color: var(--mdb-hover) !important; }
 
     /* Tabs */
-    html body #p-cactions li, html body #p-cactions li a { background-color: var(--mdb-raised) !important; border-color: var(--mdb-line) !important; }
+    html body #p-cactions li, html body[class*="ns-"] #p-cactions li a { background-color: var(--mdb-raised) !important; border-color: var(--mdb-line) !important; }
+    /* Header bars (tabs, user links): no box of their own, they sit on the page background */
+    html body :is(#p-personal, #p-cactions, #p-cactions-mobile) .pBody { background-color: transparent !important; border-color: transparent !important; }
     html body #p-cactions li.selected { border-color: var(--mdb-orange) !important; }
     html body #p-cactions li a:hover { background-color: var(--mdb-hover) !important; }
     html body :is(.tabMenu, .tabMenu li, #myContribsOutput) { background: transparent !important; border-color: var(--mdb-line) !important; }
@@ -197,7 +273,9 @@
     html body #userscriptsToolbarRow .oo-ui-buttonElement-button { background: var(--mdb-hover) !important; }
 
     /* Diffs */
-    html body td.diff-context { background: var(--mdb-raised) !important; border-color: var(--mdb-line) !important; }
+    /* Tinted cells instead of the site's frame with its thick left bar */
+    html body td:is(.diff-context, .diff-addedline, .diff-deletedline) { border: 0 !important; }
+    html body td.diff-context { background: var(--mdb-raised) !important; }
     /* the site paints the unchanged lines black, on the div inside the cell */
     html body td.diff-context, html body td.diff-context div { color: var(--mdb-text2) !important; }
 
@@ -210,10 +288,12 @@
     html body :is(.mdb-tlImporter-changed, .mdb-tlImporter-unused) { background-color: rgba(255,159,10,.3) !important; }
     html body .mdb-tlImporter-used { background-color: rgba(50,215,75,.25) !important; }
     html body #mdb-tlImporter-diff .mdb-tlImporter-hand-note { background-color: var(--mdb-tint-yellow) !important; color: var(--mdb-text) !important; border-color: var(--mdb-line) !important; }
-    html body td.diff-addedline { border-color: #0a84ff !important; }
-    html body td.diff-deletedline { border-color: var(--mdb-orange) !important; }
-    html body td.diff-addedline .diffchange { background: var(--mdb-tint-blue); color: var(--mdb-text); }
-    html body td.diff-deletedline .diffchange { background: var(--mdb-tint-yellow); color: var(--mdb-text); }
+    /* the site sets "background: none !important" on these cells */
+    html body td.diff-addedline { background: rgba(10,132,255,.16) !important; }
+    html body td.diff-deletedline { background: rgba(255,159,10,.13) !important; }
+    /* changed words: nearly solid, a light tint is hard to tell from the cell */
+    html body td.diff-addedline .diffchange { background: #0a64d8; color: #fff; }
+    html body td.diff-deletedline .diffchange { background: #a86400; color: #fff; }
 
     /* Players and images: dim what stays bright */
     html body :is(.mixesdb-player-tabs > button, .mixesdb-native-player-label, .mixesdb-player-label) { background: var(--mdb-raised) !important; color: var(--mdb-text2) !important; border-color: var(--mdb-line) !important; }
@@ -269,6 +349,137 @@
 
     // The standalone Tracklist Editor, the only page we run on that is no wiki page.
     const IS_STANDALONE_EDITOR = location.pathname.startsWith( "/tools/tracklist_editor" );
+
+
+    /*
+     * Highlighted keywords (search results page and the opened result)
+     *
+     * Marks every searched word in the result titles and text snippets,
+     * neighbouring words as one mark ("all the hits") to keep it calm. Filter
+     * options (incategory:"…", intitle:…), excluded words (-word) and AND/OR/NOT
+     * are no keywords.
+     *
+     * A link clicked in a result takes the search words along in its hash, so
+     * the opened page is marked too. The hash (unlike sessionStorage or a click
+     * handler) also works for a new tab and a middle click.
+     *
+     * Uses the CSS Custom Highlight API: nothing in the page is changed, which
+     * matters because MixesDB's search app draws (and redraws) the results.
+     */
+
+    const HIGHLIGHT_HASH = "#mdb-highlight=";
+
+    // The search words of the results page, "" elsewhere and without a search.
+    const searchQuery = () => new URL( location.href ).searchParams.get( "search" ) || "";
+
+    const keywordPattern = ( query ) => {
+        const words = [];
+        // first drop the filter options, with quoted or plain value
+        const rest = query.replace( /-?[a-z]+:("[^"]*"?|\S*)/gi, " " );
+        for ( const [ , phrase, word ] of rest.matchAll( /(?<![^\s])(?:"([^"]*)"|([^\s"]+))/g ) ) {
+            if ( word && ( word.startsWith( "-" ) || /^(AND|OR|NOT)$/.test( word ) ) ) continue;
+            const term = ( phrase || word || "" ).replace( /[*~]\d*/g, "" ).trim();
+            if ( term ) words.push( term.replace( /[.*+?^${}()|[\]\\]/g, "\\$&" ).replace( /\s+/g, "\\s+" ) );
+        }
+        if ( !words.length ) return null;
+        // longest first, so a phrase wins over one of its words
+        const any = "(?:" + words.sort( ( a, b ) => b.length - a.length ).join( "|" ) + ")(?![\\p{L}\\p{N}])";
+        return new RegExp( "(?<![\\p{L}\\p{N}])" + any + "(?:\\s+" + any + ")*", "giu" );
+    };
+
+    // Mark all matches below the root elements. A phrase's words can sit in
+    // separate spans or links, so the text is searched block by block and the
+    // positions are mapped back to the text nodes.
+    const markKeywords = ( roots, pattern ) => {
+        const blocks = new Map();
+        for ( const root of roots ) {
+            const walker = document.createTreeWalker( root, NodeFilter.SHOW_TEXT );
+            while ( walker.nextNode() ) {
+                const node = walker.currentNode;
+                if ( node.parentElement.closest( "script, style, textarea" ) ) continue;
+                const block = node.parentElement.closest( "li, p, td, th, dt, dd, h1, h2, h3, h4, div" );
+                if ( !blocks.has( block ) ) blocks.set( block, { nodes: [], text: "" } );
+                const entry = blocks.get( block );
+                entry.nodes.push( { node: node, start: entry.text.length } );
+                entry.text += node.data;
+            }
+        }
+
+        const ranges = [];
+        for ( const { nodes, text } of blocks.values() ) {
+            const position = ( index ) => {
+                const entry = nodes.findLast( ( n ) => n.start <= index );
+                return [ entry.node, index - entry.start ];
+            };
+            for ( const match of text.matchAll( pattern ) ) {
+                const range = new Range();
+                range.setStart( ...position( match.index ) );
+                const [ endNode, endOffset ] = position( match.index + match[ 0 ].length - 1 );
+                range.setEnd( endNode, endOffset + 1 );
+                ranges.push( range );
+            }
+        }
+        // "window.": CSS is our own style string in this script
+        window.CSS.highlights.set( "mdb-keywords", new window.Highlight( ...ranges ) );
+        console.log( "[MixesDB] Search words: " + ranges.length + " marks" );
+    };
+
+    // Give a result link the search words, before the browser follows it
+    const tagResultLink = ( event ) => {
+        const link = event.target.closest?.( "li.mw-search-result a[href]" );
+        if ( !link || link.origin !== location.origin || !link.pathname.startsWith( "/w/" ) ) return;
+        // a link to a section keeps its own hash
+        if ( link.hash && !link.hash.startsWith( HIGHLIGHT_HASH ) ) return;
+        if ( keywordPattern( searchQuery() ) ) link.hash = HIGHLIGHT_HASH + encodeURIComponent( searchQuery() );
+    };
+
+    const highlightKeywords = () => {
+        if ( !window.CSS || !window.CSS.highlights || !window.Highlight ) return;
+
+        const content = document.getElementById( "content" ) || document.body;
+        const onResults = document.body.matches( SEARCH_PAGE.replace( "body", "" ) );
+        let query = "";
+
+        if ( onResults ) {
+            // mousedown comes before click, middle click and the context menu,
+            // keydown before Enter on a focused link
+            document.addEventListener( "mousedown", tagResultLink, true );
+            document.addEventListener( "keydown", tagResultLink, true );
+        } else if ( location.hash.startsWith( HIGHLIGHT_HASH ) ) {
+            try {
+                query = decodeURIComponent( location.hash.slice( HIGHLIGHT_HASH.length ) );
+            } catch ( error ) {
+                console.log( "[MixesDB] Search words: unreadable hash", location.hash );
+            }
+            // keep the address clean for copying and bookmarking
+            history.replaceState( history.state, "", location.pathname + location.search );
+        }
+
+        if ( !onResults && !keywordPattern( query ) ) return;
+
+        const paint = () => {
+            const pattern = keywordPattern( onResults ? searchQuery() : query );
+            const roots = !pattern ? [] : onResults
+                ? content.querySelectorAll( "li.mw-search-result :is(.mw-search-result-heading > a, .searchresult, .searchalttitle)" )
+                : [ content ];
+            markKeywords( roots, pattern );
+        };
+
+        // The page content shows up and changes without a page load (search
+        // results, paging, tracklist format), so repaint once the DOM settled.
+        let timer;
+        new MutationObserver( () => {
+            clearTimeout( timer );
+            timer = setTimeout( paint, 100 );
+        } ).observe( content, { childList: true, subtree: true, characterData: true } );
+        paint();
+    };
+
+    if ( document.readyState === "loading" ) {
+        document.addEventListener( "DOMContentLoaded", highlightKeywords, { once: true } );
+    } else {
+        highlightKeywords();
+    }
 
 
     /*
@@ -1426,8 +1637,23 @@
 
 /*
  * ## Changelog
+ * 2027.01.01.16  All monospace text (tracklists, text boxes, search fields) in 11px.
+ * 2027.01.01.15  A page opened from the search results (also in a new tab) has the
+ *               searched words highlighted too.
+ * 2027.01.01.14  Search results page: the searched words are highlighted in titles
+ *               and snippets, neighbouring ones as one mark.
+ * 2027.01.01.13 Dark mode: no lighter bar behind the header tabs and user links.
+ * 2027.01.01.12 Dark mode: visited links more violet again.
+ * 2027.01.01.11 Dark mode: changed words in diffs much stronger marked.
+ * 2027.01.01.10 Dark mode: diff lines with a transparent background color instead of
+ *               a border.
+ * 2027.01.01.9  Dark mode: white page and tabs on template, talk and other non-mix
+ *               namespaces (e.g. when creating a new template).
+ * 2027.01.01.8  Footer: "Powered by MediaWiki" icon hidden.
+ * 2027.01.01.7  Dark mode: solid, dark separators in the Explorer form instead of dotted ones.
  * 2027.01.01.6  Dark mode: empty looking Diff boxes of the Tracklist Importer, black unchanged
  *               lines in "Show changes".
+ * 2027.01.01.6  Dark mode: visited links only slightly different from the link blue.
  * 2027.01.01.5  Dark mode: Explorer result title bars and tracklists, other leftover light boxes.
  * 2027.01.01.4  Dark mode: bluer violet for visited links.
  * 2027.01.01.3  Dark mode: no light borders around images, darker violet for visited links.

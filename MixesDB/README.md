@@ -14,19 +14,33 @@ Tweaks for MixesDB itself.
 ### Dark mode
 
 When macOS (or the browser) is set to the dark appearance, MixesDB turns dark too: pages, search,
-editor, "Show changes", the Tracklist Importer's Diff block and Tracklist Editor, with colors after macOS dark mode, without light frames around images. It switches along with the system,
+editor, "Show changes", the Tracklist Importer's Diff block and Tracklist Editor, with colors after macOS dark mode, without light frames around images; changed lines in diffs are tinted instead of framed. It switches along with the system,
 also with "Auto". There is no switch of its own. hearthis.at and SoundCloud players are turned dark
 too; other embedded players are only dimmed a little.
+
+### Hidden footer icon
+
+The "Powered by MediaWiki" icon at the bottom of every wiki page is hidden.
 
 ### Hidden "Mark as patrolled" link
 
 The "[Mark as patrolled]" link that MediaWiki shows to patrollers under new pages and on diffs
 is hidden.
 
+### Smaller monospace text
+
+Tracklists, the edit text box, the search fields and all other monospace text are shown in 11px.
+
 ### Wider search results
 
 On the search results page the box of quick links next to the results is hidden, and the
 results use the full width of the page instead of a narrow column.
+
+### Highlighted search words
+
+The searched words are highlighted in the result titles and text snippets, neighbouring words
+as one mark. A page you open from the results (also in a new tab or by middle click) has them
+highlighted too, until you reload it. Filter options such as `incategory:"…"` and excluded words (`-word`) are not.
 
 ### Resizable text box
 
