@@ -2,7 +2,7 @@
 // @name         MixesDB (by Subfader)
 // @namespace    https://github.com/Subfader/Mixes-userscripts
 // @author       Subfader
-// @version      2027.01.01.3
+// @version      2027.01.01.6
 // @description  MixesDB tweaks. Dark mode that follows the macOS appearance. Hides the "Mark as patrolled" link. Search results page: hides the quick links box and lets the results use the full width. A search from the hearthis.at Upload Helper that lands on a mix page opens the editor and clicks "Paste player URL" (not on Fake/Repeat pages); with the popup option "Edit directly if only 1 search result" also when the search finds exactly one mix page. After the save it waits 1 s and clicks the Upload Helper popup's "Next" (popup option "Auto go to next", on by default). Tracklist Editor (edit pages and standalone): button "[mm] > [h:m:s]", repairs the quotes the editor breaks in rows like ? ("Lyrics"). Edit pages: the text box starts 250px higher and can be resized at its bottom right corner; second toolbar row with the buttons "[mm] > [h:m:s]" and "{{Subfader IDs/}}". Tells the SubMixes app on the same Mac when a mix page was saved.
 // @homepageURL  https://www.mixesdb.com/w/Help:MixesDB_userscripts
 // @supportURL   https://discord.com/channels/1258107262833262603/1261652394799005858
@@ -100,7 +100,7 @@
         --mdb-text2: rgba(255,255,255,.55);
         --mdb-text3: rgba(255,255,255,.3);
         --mdb-link: #419cff;
-        --mdb-visited: #9a7bc8;
+        --mdb-visited: #8188d8;
         --mdb-red: #ff6961;
         --mdb-orange: #ff9f0a;
         --mdb-green: #32d74b;
@@ -152,6 +152,14 @@
     html body :is(.errorbox, .fake, div.warning, span.warning, #MultiID, .noeditmoveicons.fake, .mw-message-box-error) { background-color: var(--mdb-tint-red) !important; }
     html body :is(hr, .divider) { background-color: var(--mdb-line); border-color: var(--mdb-line) !important; color: var(--mdb-line); }
 
+    /* Explorer and category results: light title bar and tracklist box */
+    html body :is(.explorerTitle, .explorerTitlePl) { background-color: var(--mdb-hover) !important; color: var(--mdb-text); border-color: var(--mdb-line) !important; }
+    html body .ExplorerTracklist { background-color: var(--mdb-surface) !important; color: var(--mdb-text) !important; border-color: var(--mdb-line) !important; }
+    html body :is(.mixesdb-disclosures-multi > details, .mixesdb-disclosures-multi > details > summary, .mixesdb-disclosure-body,
+        .mixesdb-editorial-box-selected, .addMix2, .cs-expanded .cs-comment-header, div.mw-lag-warn-normal, div.mw-lag-warn-high) {
+        background-color: var(--mdb-raised) !important; color: var(--mdb-text); border-color: var(--mdb-line) !important;
+    }
+
     /* Tables */
     html body table:is(.wikitable, .mw_metadata, .filedetails) { background: var(--mdb-surface) !important; color: var(--mdb-text) !important; }
     html body table:is(.wikitable, .mw_metadata, .filedetails, .listing) :is(th, td), html body table#cellboxtable td {
@@ -190,6 +198,18 @@
 
     /* Diffs */
     html body td.diff-context { background: var(--mdb-raised) !important; border-color: var(--mdb-line) !important; }
+    /* the site paints the unchanged lines black, on the div inside the cell */
+    html body td.diff-context, html body td.diff-context div { color: var(--mdb-text2) !important; }
+
+    /* Tracklist Importer's "Diff" block. Original and Candidate are a textarea with invisible
+       text on top of a <pre> that shows it: the textarea must stay see-through, or the general
+       form field background above covers the text and both boxes look empty */
+    html body #mdb-tlImporter-diff .mdb-tlImporter-hl-input { background: transparent !important; color: transparent !important; caret-color: var(--mdb-text); }
+    html body #mdb-tlImporter-diff pre.mdb-tlImporter-pre { background-color: var(--mdb-bg) !important; border-color: var(--mdb-line-strong) !important; }
+    html body :is(.mdb-tlImporter-col-help, .mdb-tlImporter-wide-toggle, .mdb-tlImporter-down-toggle) { color: var(--mdb-text2) !important; }
+    html body :is(.mdb-tlImporter-changed, .mdb-tlImporter-unused) { background-color: rgba(255,159,10,.3) !important; }
+    html body .mdb-tlImporter-used { background-color: rgba(50,215,75,.25) !important; }
+    html body #mdb-tlImporter-diff .mdb-tlImporter-hand-note { background-color: var(--mdb-tint-yellow) !important; color: var(--mdb-text) !important; border-color: var(--mdb-line) !important; }
     html body td.diff-addedline { border-color: #0a84ff !important; }
     html body td.diff-deletedline { border-color: var(--mdb-orange) !important; }
     html body td.diff-addedline .diffchange { background: var(--mdb-tint-blue); color: var(--mdb-text); }
@@ -1406,6 +1426,10 @@
 
 /*
  * ## Changelog
+ * 2027.01.01.6  Dark mode: empty looking Diff boxes of the Tracklist Importer, black unchanged
+ *               lines in "Show changes".
+ * 2027.01.01.5  Dark mode: Explorer result title bars and tracklists, other leftover light boxes.
+ * 2027.01.01.4  Dark mode: bluer violet for visited links.
  * 2027.01.01.3  Dark mode: no light borders around images, darker violet for visited links.
  * 2027.01.01.2  Dark mode: Insert buttons, upload drop zone, watch/favorite tabs,
  *               brighter play/heart/star icons, dark hearthis.at/SoundCloud players.

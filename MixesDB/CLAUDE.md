@@ -240,3 +240,5 @@
 - Tested 2027-01-01 logged out through a local proxy that injected the CSS: mix, category, search,
   view source, standalone Tracklist Editor. Not tested: logged-in edit form (WikiEditor toolbar),
   diffs, preferences, notifications, the installed script.
+- Any general `textarea` / `pre` rule here also hits the Tracklist Importer's Diff block, whose
+  visible text is a `<pre>` behind a see-through textarea (2027.01.01.6: both boxes looked empty).
