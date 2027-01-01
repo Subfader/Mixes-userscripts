@@ -2,7 +2,7 @@
 // @name         MixesDB (by Subfader)
 // @namespace    https://github.com/Subfader/Mixes-userscripts
 // @author       Subfader
-// @version      2027.01.01.22
+// @version      2027.01.01.27
 // @description  MixesDB tweaks. Monospace text (tracklists, text boxes) in 11px. Dark mode that follows the macOS appearance. Hides the "Mark as patrolled" link. Search results page: hides the quick links box lets the results use the full width and highlights the searched words, also on a page opened from the results. A search from the hearthis.at Upload Helper that lands on a mix page opens the editor and clicks "Paste player URL" (not on Fake/Repeat pages); with the popup option "Edit directly if only 1 search result" also when the search finds exactly one mix page. After the save it waits 1 s and clicks the Upload Helper popup's "Next" (popup option "Auto go to next", on by default). Tracklist Editor (edit pages and standalone): button "[mm] > [h:m:s]", repairs the quotes the editor breaks in rows like ? ("Lyrics"). Edit pages: the text box starts 250px higher and can be resized at its bottom right corner; second toolbar row with the buttons "[mm] > [h:m:s]" and "{{Subfader IDs/}}". Tells the SubMixes app on the same Mac when a mix page was saved.
 // @homepageURL  https://www.mixesdb.com/w/Help:MixesDB_userscripts
 // @supportURL   https://discord.com/channels/1258107262833262603/1261652394799005858
@@ -12,8 +12,9 @@
 // @match        https://mixesdb.com/w/*
 // @match        https://www.mixesdb.com/tools/tracklist_editor/*
 // @match        https://mixesdb.com/tools/tracklist_editor/*
+// @match        https://w.soundcloud.com/player/*
+// @match        https://hearthis.at/embed/*
 // @icon         https://www.google.com/s2/favicons?sz=64&domain=mixesdb.com
-// @noframes
 // @grant        none
 // @run-at       document-start
 // ==/UserScript==
@@ -37,6 +38,34 @@
 // like the Paste Player URLs script.
 
 (function() {
+
+    /*
+     * Inside the embedded players
+     *
+     * Dark mode inverts the whole SoundCloud and hearthis.at iframe, artwork
+     * included. CSS of the wiki page cannot reach into a frame, so the script
+     * runs there too and inverts the artwork a first time: the two cancel out.
+     * The outer filter is invert(.88) = .88 - .76x, its reverse 1.158 - 1.316x
+     * = invert(1) contrast(1.316). Keep both in step. Pure black and white
+     * come out slightly dimmed. Only in players embedded on MixesDB.
+     */
+
+    const isWiki = /(^|\.)mixesdb\.com$/.test( location.hostname );
+
+    if( !isWiki ) {
+        if( window.top !== window.self && /^https:\/\/(www\.)?mixesdb\.com\//.test( document.referrer ) ) {
+            const artworkStyle = document.createElement( "style" );
+            artworkStyle.textContent = "@media screen and (prefers-color-scheme: dark) {"
+                // SoundCloud: .sc-artwork; hearthis.at: its only image, the cover
+                + ( location.hostname === "hearthis.at" ? "img" : ".sc-artwork" )
+                + " { filter: invert(1) hue-rotate(180deg) contrast(1.316) !important; } }";
+            document.documentElement.appendChild( artworkStyle );
+        }
+        return;
+    }
+
+    // Everything below is for the wiki itself, not for MixesDB pages in a frame
+    if( window.top !== window.self ) return;
 
     /*
      * CSS
@@ -136,7 +165,11 @@
         '.mono,' +
         '.my-buttons-addMix a,' +
         '.playDur,' +
-        '.idSampleDuration { font-size: 11px !important; }',
+        '.idSampleDuration,' +
+        // Diffs ("Show changes", history): cells and the divs holding the text;
+        // not the +/- marker column, which keeps its larger size.
+        'table.diff td:not(.diff-marker),' +
+        'table.diff td:not(.diff-marker) div { font-size: 11px !important; }',
 
         // Edit pages: the corner to drag the text box taller or smaller.
         // WikiEditor turns it off ("resize: none") for its own drag bar, which
@@ -213,7 +246,7 @@
         .addedDate, .portlet ul, .tabMenu, .tabMenu li:not(.selected) a, strong.selflink, .searchresult, .withCatlinks a:not(.new),
         .mixLinkUser a, .darkgrey, .lightGreyBox, fieldset legend, td.ExplorerForm, #mw-content-subtitle, div.username) { color: var(--mdb-text2) !important; }
     html body :is(.lightgrey, .lightgrey2, .catlinks, .lightgreylinks a, .aaa, .bbb, .ccc, .ddd, .pageCats, .MultiPlayerInfo) { color: var(--mdb-text3) !important; }
-    html body :is(.fa-eye, .aff-play, .fa-search.aff-more, .aff-iconLink.affDetailsEdit, .fa-arrow-circle-right:not(.arrow-green):not(.arrow-blue), .fa-pencil-square-o) { color: var(--mdb-text3) !important; }
+    html body :is(.fa-eye, .aff-play, .fa-search.aff-more, .aff-iconLink.affDetailsEdit, .fa-arrow-circle-right:not(.ccc):not(.arrow-green):not(.arrow-blue), .fa-pencil-square-o) { color: var(--mdb-text3) !important; }
     html body #mMenu .fa:not(.favorited) { color: var(--mdb-text2) !important; }
 
     /* Links */
@@ -288,6 +321,9 @@
     }
     html body #userscriptsToolbarRow .oo-ui-buttonElement-button { background: var(--mdb-hover) !important; }
 
+    /* Edit page: wikitext in yellow. The id lifts it above the form field colors */
+    html body #wpTextbox1 { color: #ffd60a !important; }
+
     /* Diffs */
     /* Tinted cells instead of the site's frame with its thick left bar */
     html body td:is(.diff-context, .diff-addedline, .diff-deletedline) { border: 0 !important; }
@@ -336,6 +372,11 @@
         background: var(--mdb-raised) !important; color: var(--mdb-link) !important; border-color: var(--mdb-line) !important;
     }
     html body a.tlEditor-button:hover, html body a.tlEditor-button.selected, html body a.tlEditor-button.active { background: var(--mdb-hover) !important; }
+
+    /* Search page: the "No results found" box with its example searches is near white on the site */
+    html body .mixesdb-advanced-search-onboarding { background: transparent !important; color: var(--mdb-text); border-color: var(--mdb-line) !important; }
+    html body .mixesdb-advanced-search-onboarding__hint-query { color: var(--mdb-link) !important; }
+    html body .mixesdb-advanced-search button.mixesdb-advanced-search-onboarding__hint:hover { background-color: var(--mdb-hover) !important; }
 
     /* Logged-in edit page: the Insert buttons and the upload drop zone */
     html body .mw-charinsert-item, html body .my-buttons a, html body .my-buttons span.a, html body #dropzone {
@@ -1705,6 +1746,11 @@
 
 /*
  * ## Changelog
+ * 2027.01.01.27  Dark mode: the artwork in SoundCloud and hearthis.at players keeps its colors.
+ * 2027.01.01.26  Dark mode: the move arrow has the same grey as the edit and preview icons.
+ * 2027.01.01.25  Dark mode: the text in the edit box is yellow.
+ * 2027.01.01.24  Dark mode: the search page's "No results found" box is dark too.
+ * 2027.01.01.23 Diffs in 11px.
  * 2027.01.01.22 Dark mode: the tools box link is now "Dark mode: Darker" / "Dark mode: Lighter".
  * 2027.01.01.21 Dark mode, "Darker content": darker page background, calmer sidebar panels.
  * 2027.01.01.20 Dark mode, "Darker content": darker again.

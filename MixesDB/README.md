@@ -17,7 +17,7 @@ When macOS (or the browser) is set to the dark appearance, MixesDB turns dark to
 editor, "Show changes", the Tracklist Importer's Diff block and Tracklist Editor, with colors after macOS dark mode, without light frames around images; changed lines in diffs are tinted instead of framed. It switches along with the system,
 also with "Auto". There is no switch of its own for dark and light.
 While the page is dark, the link "Dark mode: Darker" in the sidebar's tools box swaps the two greys, so the
-content is darker than what surrounds it ("Dark mode: Lighter" switches back). hearthis.at and SoundCloud players are turned dark
+content is darker than what surrounds it ("Dark mode: Lighter" switches back). The text in the edit box is yellow. hearthis.at and SoundCloud players are turned dark (their artwork keeps its colors)
 too; other embedded players are only dimmed a little.
 
 If pages flash white while loading in dark mode: in Tampermonkey's settings, under "Security", set
@@ -34,7 +34,7 @@ is hidden.
 
 ### Smaller monospace text
 
-Tracklists, the edit text box, the search fields and all other monospace text are shown in 11px.
+Tracklists, the edit text box, the search fields, diffs and all other monospace text are shown in 11px.
 
 ### Wider search results
 

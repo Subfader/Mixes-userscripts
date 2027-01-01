@@ -250,3 +250,8 @@
 - White flash on page load (2027-01-01): not the script's CSS. Fixed in Tampermonkey with
   "Content-Script-API" = "UserScripts-API Dynamic" (under "Sicherheit" in the German UI; there is
   no "Inject Mode" in the user's version).
+
+## Player artwork in dark mode (2027.01.01.27)
+- The script also matches `w.soundcloud.com/player/*` and `hearthis.at/embed/*` (so no
+  `@noframes`; the early return at the top replaces it). It only re-inverts the artwork there.
+- The artwork filter is the exact reverse of the iframe's `invert(.88)`. Change both together.
