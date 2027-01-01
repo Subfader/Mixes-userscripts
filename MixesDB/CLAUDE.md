@@ -242,3 +242,11 @@
   diffs, preferences, notifications, the installed script.
 - Any general `textarea` / `pre` rule here also hits the Tracklist Importer's Diff block, whose
   visible text is a `<pre>` behind a see-through textarea (2027.01.01.6: both boxes looked empty).
+
+## Dark mode option "Darker content" (2027.01.01.18)
+- localStorage `mdbDarkSwap`, attribute `data-mdb-dark-swap` on `<html>`, link `#t-mdbDarkSwap`
+  in `#p-tb`. A page link, not a Tampermonkey menu entry: `GM_registerMenuCommand` needs a
+  `@grant`, and the script must stay `@grant none` (page's `mw`). Not tested on the live site.
+- White flash on page load (2027-01-01): not the script's CSS. Fixed in Tampermonkey with
+  "Content-Script-API" = "UserScripts-API Dynamic" (under "Sicherheit" in the German UI; there is
+  no "Inject Mode" in the user's version).

@@ -2,7 +2,7 @@
 // @name         MixesDB (by Subfader)
 // @namespace    https://github.com/Subfader/Mixes-userscripts
 // @author       Subfader
-// @version      2027.01.01.16
+// @version      2027.01.01.22
 // @description  MixesDB tweaks. Monospace text (tracklists, text boxes) in 11px. Dark mode that follows the macOS appearance. Hides the "Mark as patrolled" link. Search results page: hides the quick links box lets the results use the full width and highlights the searched words, also on a page opened from the results. A search from the hearthis.at Upload Helper that lands on a mix page opens the editor and clicks "Paste player URL" (not on Fake/Repeat pages); with the popup option "Edit directly if only 1 search result" also when the search finds exactly one mix page. After the save it waits 1 s and clicks the Upload Helper popup's "Next" (popup option "Auto go to next", on by default). Tracklist Editor (edit pages and standalone): button "[mm] > [h:m:s]", repairs the quotes the editor breaks in rows like ? ("Lyrics"). Edit pages: the text box starts 250px higher and can be resized at its bottom right corner; second toolbar row with the buttons "[mm] > [h:m:s]" and "{{Subfader IDs/}}". Tells the SubMixes app on the same Mac when a mix page was saved.
 // @homepageURL  https://www.mixesdb.com/w/Help:MixesDB_userscripts
 // @supportURL   https://discord.com/channels/1258107262833262603/1261652394799005858
@@ -142,7 +142,10 @@
         // WikiEditor turns it off ("resize: none") for its own drag bar, which
         // the site hides. The minimum keeps the box from being dragged to
         // nothing. See "Resizable text box" for the box around it.
-        "textarea#wpTextbox1 { resize: vertical !important; min-height: 5em !important; }"
+        "textarea#wpTextbox1 { resize: vertical !important; min-height: 5em !important; }",
+
+        // The dark mode option is of no use on a light page, DARK_CSS shows it.
+        "#t-mdbDarkSwap { display: none; }"
     ].join( "\n" );
 
     /*
@@ -182,12 +185,25 @@
         --mdb-tint-blue: rgba(10,132,255,.2);
     }
 
+    /* Option "Darker content" (link in the tools box): the two greys change places */
+    /* boxes and hover step down with the content, else they glare on it */
+    html[data-mdb-dark-swap] { --mdb-bg: #1d1d1f; --mdb-surface: #161617; --mdb-raised: #1e1e20; --mdb-hover: #29292c; }
+
+    /* only of use while the page is dark, hidden otherwise (see CSS) */
+    html body #t-mdbDarkSwap { display: list-item; }
+
     /* Page and surfaces */
     html, html body { background: var(--mdb-bg) !important; color: var(--mdb-text); }
-    html body #content, html body .mw-body, html body[class*="ns-"] #content, html body #footer, html body .mw-footer,
+    html body #content, html body .mw-body, html body[class*="ns-"] #content,
     html body .mw-portlet > div, html body .pBody, html body #lightbox, html body #searchBody, html body .menu-toggle {
         background-color: var(--mdb-surface) !important; color: var(--mdb-text); border-color: var(--mdb-line) !important;
     }
+
+    /* "Darker content": the sidebar panels only slightly set off from the page; not the header bars */
+    html[data-mdb-dark-swap] body :is(.mw-portlet > div, .pBody):not(:is(#p-personal, #p-cactions, #p-cactions-mobile) *) { background-color: #1a1a1c !important; }
+
+    /* Footer: no box of its own, it sits on the page background */
+    html body :is(#footer, .mw-footer) { background: transparent !important; color: var(--mdb-text); border-color: var(--mdb-line) !important; }
 
     /* Text and headings */
     html body :is(h1, h2, h3, h4, h5, h6, big, .big, .mw-heading, #firstHeading, .mw-portlet > div, .black, .mw-headline) { color: var(--mdb-text) !important; }
@@ -295,6 +311,9 @@
     html body td.diff-addedline .diffchange { background: #0a64d8; color: #fff; }
     html body td.diff-deletedline .diffchange { background: #a86400; color: #fff; }
 
+    /* History: the site paints the two compared revisions near white with black text */
+    html body #pagehistory li.selected { background-color: var(--mdb-raised) !important; color: var(--mdb-text) !important; outline-color: var(--mdb-line-strong) !important; }
+
     /* Players and images: dim what stays bright */
     html body :is(.mixesdb-player-tabs > button, .mixesdb-native-player-label, .mixesdb-player-label) { background: var(--mdb-raised) !important; color: var(--mdb-text2) !important; border-color: var(--mdb-line) !important; }
     html body .mixesdb-player-tabs > button[aria-pressed="true"] { background: var(--mdb-hover) !important; color: var(--mdb-text) !important; }
@@ -346,6 +365,55 @@
     style.id = "mdb-mixesdb-css";
     style.textContent = CSS + "\n" + DARK_CSS;
     ( document.head || document.documentElement ).appendChild( style );
+
+    /*
+     * Dark mode option "Darker content"
+     *
+     * Swaps the page and content greys. Off by default, remembered per browser.
+     * The attribute sits on <html> and is set at document-start, so nothing
+     * flashes; a data attribute because MediaWiki rewrites <html>'s classes.
+     */
+
+    const DARK_SWAP_KEY = "mdbDarkSwap";
+
+    function applyDarkSwap() {
+        document.documentElement.toggleAttribute( "data-mdb-dark-swap", localStorage.getItem( DARK_SWAP_KEY ) === "1" );
+    }
+
+    // The switch: a link at the end of the "tools" box in the sidebar
+    function addDarkSwapLink() {
+        const list = document.querySelector( "#p-tb ul" );
+        if( !list ) return;
+
+        const item = document.createElement( "li" );
+        item.id = "t-mdbDarkSwap";
+
+        const link = document.createElement( "a" );
+        link.href = "#";
+
+        const label = function() {
+            link.textContent = localStorage.getItem( DARK_SWAP_KEY ) === "1" ? "Dark mode: Lighter" : "Dark mode: Darker";
+        };
+        label();
+
+        link.addEventListener( "click", function( event ) {
+            event.preventDefault();
+            localStorage.setItem( DARK_SWAP_KEY, localStorage.getItem( DARK_SWAP_KEY ) === "1" ? "0" : "1" );
+            applyDarkSwap();
+            label();
+        } );
+
+        item.appendChild( link );
+        list.appendChild( item );
+    }
+
+    applyDarkSwap();
+
+    if( document.readyState === "loading" ) {
+        document.addEventListener( "DOMContentLoaded", addDarkSwapLink );
+    } else {
+        addDarkSwapLink();
+    }
 
     // The standalone Tracklist Editor, the only page we run on that is no wiki page.
     const IS_STANDALONE_EDITOR = location.pathname.startsWith( "/tools/tracklist_editor" );
@@ -1637,6 +1705,12 @@
 
 /*
  * ## Changelog
+ * 2027.01.01.22 Dark mode: the tools box link is now "Dark mode: Darker" / "Dark mode: Lighter".
+ * 2027.01.01.21 Dark mode, "Darker content": darker page background, calmer sidebar panels.
+ * 2027.01.01.20 Dark mode, "Darker content": darker again.
+ * 2027.01.01.19 Dark mode, "Darker content": boxes and hover darker too.
+ * 2027.01.01.18 Dark mode: option "Darker content" in the tools box, swaps the two greys.
+ * 2027.01.01.17 Dark mode: dark compared revisions in the history, footer without background.
  * 2027.01.01.16  All monospace text (tracklists, text boxes, search fields) in 11px.
  * 2027.01.01.15  A page opened from the search results (also in a new tab) has the
  *               searched words highlighted too.
