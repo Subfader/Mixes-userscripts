@@ -2,7 +2,7 @@
 // @name         MixesDB (by Subfader)
 // @namespace    https://github.com/Subfader/Mixes-userscripts
 // @author       Subfader
-// @version      2027.01.01.1
+// @version      2027.01.01.3
 // @description  MixesDB tweaks. Dark mode that follows the macOS appearance. Hides the "Mark as patrolled" link. Search results page: hides the quick links box and lets the results use the full width. A search from the hearthis.at Upload Helper that lands on a mix page opens the editor and clicks "Paste player URL" (not on Fake/Repeat pages); with the popup option "Edit directly if only 1 search result" also when the search finds exactly one mix page. After the save it waits 1 s and clicks the Upload Helper popup's "Next" (popup option "Auto go to next", on by default). Tracklist Editor (edit pages and standalone): button "[mm] > [h:m:s]", repairs the quotes the editor breaks in rows like ? ("Lyrics"). Edit pages: the text box starts 250px higher and can be resized at its bottom right corner; second toolbar row with the buttons "[mm] > [h:m:s]" and "{{Subfader IDs/}}". Tells the SubMixes app on the same Mac when a mix page was saved.
 // @homepageURL  https://www.mixesdb.com/w/Help:MixesDB_userscripts
 // @supportURL   https://discord.com/channels/1258107262833262603/1261652394799005858
@@ -100,7 +100,7 @@
         --mdb-text2: rgba(255,255,255,.55);
         --mdb-text3: rgba(255,255,255,.3);
         --mdb-link: #419cff;
-        --mdb-visited: #bf95f9;
+        --mdb-visited: #9a7bc8;
         --mdb-red: #ff6961;
         --mdb-orange: #ff9f0a;
         --mdb-green: #32d74b;
@@ -199,6 +199,9 @@
     html body :is(.mixesdb-player-tabs > button, .mixesdb-native-player-label, .mixesdb-player-label) { background: var(--mdb-raised) !important; color: var(--mdb-text2) !important; border-color: var(--mdb-line) !important; }
     html body .mixesdb-player-tabs > button[aria-pressed="true"] { background: var(--mdb-hover) !important; color: var(--mdb-text) !important; }
     html body #content img:not(.thumbimage) { filter: brightness(.9); }
+    /* The site frames images and thumbnails in light grey on white, a glaring edge on dark */
+    html body #content :is(img, .thumb, .thumbinner, .gallerybox .thumb, figure, figcaption, .mw-file-element) { border-color: transparent !important; }
+    html body #content :is(img, .mw-file-element) { background-color: transparent !important; }
     html body #p-logo-new { background-color: #d8d8da !important; border-color: var(--mdb-line) !important; }
 
     /* Search page (Codex components) and Tracklist Editor buttons */
@@ -215,8 +218,23 @@
     }
     html body a.tlEditor-button:hover, html body a.tlEditor-button.selected, html body a.tlEditor-button.active { background: var(--mdb-hover) !important; }
 
-    /* Embedded players and the logo stay light: only take the glare off */
+    /* Logged-in edit page: the Insert buttons and the upload drop zone */
+    html body .mw-charinsert-item, html body .my-buttons a, html body .my-buttons span.a, html body #dropzone {
+        background: var(--mdb-hover) !important; color: var(--mdb-text) !important; border-color: var(--mdb-line) !important;
+    }
+
+    /* Watch and favorite tabs; #p-cactions twice over to beat the site's "li#ca-unwatch a" */
+    html body #p-cactions li#ca-unwatch a { background-color: var(--mdb-tint-yellow) !important; }
+    html body #p-cactions li#ca-unfavorite a { background-color: var(--mdb-tint-green) !important; }
+
+    /* Play, heart and star icons: the site fades them to 30-55 %, which turns muddy on dark */
+    html body :is(.playerLinkAfter, .favLinkAfter) { opacity: 1 !important; }
+    html body :is(.pageIcon, .playerLinkAfter, .favLinkAfter, .external, .hotness) > :is(.fa-play-circle, .fa-google, .fa-heart, .fa-star) { opacity: .75 !important; }
+
+    /* Players have no dark look of their own: invert hearthis.at and SoundCloud, hue turned
+       back so the accent colors stay. Other embeds hold videos or covers and are only dimmed */
     html body #content iframe { filter: brightness(.85); }
+    html body #content iframe:is([src*="hearthis.at"], [src*="soundcloud.com"]) { filter: invert(.88) hue-rotate(180deg); }
     html body #column-one [id^="p-logo"] { filter: brightness(1.25); }
 
     ::selection { background-color: #b35c00; color: #fff; }
@@ -1388,6 +1406,9 @@
 
 /*
  * ## Changelog
+ * 2027.01.01.3  Dark mode: no light borders around images, darker violet for visited links.
+ * 2027.01.01.2  Dark mode: Insert buttons, upload drop zone, watch/favorite tabs,
+ *               brighter play/heart/star icons, dark hearthis.at/SoundCloud players.
  * 2027.01.01.1  Dark mode: follows the system appearance (prefers-color-scheme),
  *               colors after macOS dark mode.
  * 2026.12.31.3  "{{Subfader IDs/}}": selected text is put behind the "/"

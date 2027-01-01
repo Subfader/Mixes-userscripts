@@ -14,9 +14,9 @@ Tweaks for MixesDB itself.
 ### Dark mode
 
 When macOS (or the browser) is set to the dark appearance, MixesDB turns dark too: pages, search,
-editor and Tracklist Editor, with colors after macOS dark mode. It switches along with the system,
-also with "Auto". There is no switch of its own. Embedded players keep their own, light look and
-are only dimmed a little.
+editor and Tracklist Editor, with colors after macOS dark mode, without light frames around images. It switches along with the system,
+also with "Auto". There is no switch of its own. hearthis.at and SoundCloud players are turned dark
+too; other embedded players are only dimmed a little.
 
 ### Hidden "Mark as patrolled" link
 
