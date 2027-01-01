@@ -19,7 +19,8 @@ Each folder holds one userscript and a README describing its features.
 | [hearthis.at Upload Helper](hearthis.at_Upload_Helper/) | [2026.12.06.3](https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/hearthis.at_Upload_Helper/script.user.js) | hearthis.at, mixesdb.com (popup) | Upload form defaults, MixesDB status of every track, MixesDB popup with Previous/Next to the tracks not on MixesDB and the options "Auto go to next" and "Edit directly if only 1 search result" |
 | [Tracklist Cue Switcher](Tracklist_Cue_Switcher/) | [2026.12.07.1](https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/Tracklist_Cue_Switcher/script.user.js) | mixesdb.com | Click a cue to switch the tracklist between minutes and clock times; MixesDB's own "Tracklist format" dropdown hidden |
 | [MixesDB Userscripts Helper](MixesDB_Userscripts_Helper/) | [2026.12.31.1](https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/MixesDB_Userscripts_Helper/script.user.js) | mixesdb.com | Receives what the other scripts hand over (page text, title, artwork URL), cleans cloned pages, Tracklist Importer merge mode on the edit form, Apple Podcasts/Music links |
-| [MixesDB](MixesDB/) | [2027.01.01.27](https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/MixesDB/script.user.js) | mixesdb.com | Dark mode following macOS (optionally with darker content); tracklists, text boxes and diffs in 11px; No "Mark as patrolled" link; no "Powered by" footer icon; Tracklist Editor (edit pages and standalone): button "[mm] > [h:m:s]", repaired quotes; higher, resizable text box and a second toolbar row with "[mm] > [h:m:s]" and "{{Subfader IDs/}}" on edit pages; search results without the quick links box, at full width, searched words highlighted (also on the opened result); exact match (optionally: only 1 search result) from the hearthis.at Upload Helper: Edit + Paste player URL + save, then Next (optional; not on Fake/Repeat pages); tells the SubMixes app when a mix page was saved |
+| [MixesDB](MixesDB/) | [2027.01.01.32](https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/MixesDB/script.user.js) | mixesdb.com | Tracklists, text boxes and diffs in 11px; No "Mark as patrolled" link; no "Powered by" footer icon; Tracklist Editor (edit pages and standalone): button "[mm] > [h:m:s]", repaired quotes; higher, resizable text box and a second toolbar row with "[mm] > [h:m:s]" and "{{Subfader IDs/}}" on edit pages; search results without the quick links box, at full width, searched words highlighted (also on the opened result); exact match (optionally: only 1 search result) from the hearthis.at Upload Helper: Edit + Paste player URL + save, then Next (optional; not on Fake/Repeat pages); tells the SubMixes app when a mix page was saved |
+| [MixesDB dark mode](MixesDB_dark_mode/) | [2027.01.01.1](https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/MixesDB_dark_mode/script.user.js) | mixesdb.com | Dark mode following macOS, optionally with darker content; [stop the white flash](#no-white-flash-in-dark-mode) |
 
 The Update link opens the raw script, which your userscript manager offers to install or update.
 The number is the script's current `@version`.
@@ -30,6 +31,15 @@ Shared across the site scripts, in [shared/](shared/): the [toolkit](shared/tool
 
 The cue conversion in `Tracklist_Cue_Switcher/script.funcs.js` is shared: the Tracklist Cue
 Switcher uses it on mixesdb.com, the TrackId.net script for its **Switch cue format** button.
+
+## No white flash in dark mode
+
+If pages flash white while loading with [MixesDB dark mode](MixesDB_dark_mode/), change this in Tampermonkey:
+
+1. Dashboard, tab **Settings**: set **Config mode** to **Advanced**.
+2. Section **Security**: set **Content Script API** to **UserScripts API Dynamic**
+   (German: "Sicherheit" > "Content-Script-API" > "UserScripts-API Dynamic").
+3. Save and reload MixesDB.
 
 ## Origin
 

@@ -11,18 +11,6 @@ Tweaks for MixesDB itself.
 
 ## Features
 
-### Dark mode
-
-When macOS (or the browser) is set to the dark appearance, MixesDB turns dark too: pages, search,
-editor, "Show changes", the Tracklist Importer's Diff block and Tracklist Editor, with colors after macOS dark mode, without light frames around images; changed lines in diffs are tinted instead of framed. It switches along with the system,
-also with "Auto". There is no switch of its own for dark and light.
-While the page is dark, the link "Dark mode: Darker" in the sidebar's tools box swaps the two greys, so the
-content is darker than what surrounds it ("Dark mode: Lighter" switches back). The text in the edit box is yellow. hearthis.at and SoundCloud players are turned dark (their artwork keeps its colors)
-too; other embedded players are only dimmed a little.
-
-If pages flash white while loading in dark mode: in Tampermonkey's settings, under "Security", set
-"Content Script API" to "UserScripts API Dynamic" (needs the config mode for advanced users).
-
 ### Hidden footer icon
 
 The "Powered by MediaWiki" icon at the bottom of every wiki page is hidden.
