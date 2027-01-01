@@ -2,8 +2,8 @@
 // @name         MixesDB (by Subfader)
 // @namespace    https://github.com/Subfader/Mixes-userscripts
 // @author       Subfader
-// @version      2026.12.31.3
-// @description  MixesDB tweaks. Hides the "Mark as patrolled" link. Search results page: hides the quick links box and lets the results use the full width. A search from the hearthis.at Upload Helper that lands on a mix page opens the editor and clicks "Paste player URL" (not on Fake/Repeat pages); with the popup option "Edit directly if only 1 search result" also when the search finds exactly one mix page. After the save it waits 1 s and clicks the Upload Helper popup's "Next" (popup option "Auto go to next", on by default). Tracklist Editor (edit pages and standalone): button "[mm] > [h:m:s]", repairs the quotes the editor breaks in rows like ? ("Lyrics"). Edit pages: the text box starts 250px higher and can be resized at its bottom right corner; second toolbar row with the buttons "[mm] > [h:m:s]" and "{{Subfader IDs/}}". Tells the SubMixes app on the same Mac when a mix page was saved.
+// @version      2027.01.01.1
+// @description  MixesDB tweaks. Dark mode that follows the macOS appearance. Hides the "Mark as patrolled" link. Search results page: hides the quick links box and lets the results use the full width. A search from the hearthis.at Upload Helper that lands on a mix page opens the editor and clicks "Paste player URL" (not on Fake/Repeat pages); with the popup option "Edit directly if only 1 search result" also when the search finds exactly one mix page. After the save it waits 1 s and clicks the Upload Helper popup's "Next" (popup option "Auto go to next", on by default). Tracklist Editor (edit pages and standalone): button "[mm] > [h:m:s]", repairs the quotes the editor breaks in rows like ? ("Lyrics"). Edit pages: the text box starts 250px higher and can be resized at its bottom right corner; second toolbar row with the buttons "[mm] > [h:m:s]" and "{{Subfader IDs/}}". Tells the SubMixes app on the same Mac when a mix page was saved.
 // @homepageURL  https://www.mixesdb.com/w/Help:MixesDB_userscripts
 // @supportURL   https://discord.com/channels/1258107262833262603/1261652394799005858
 // @updateURL    https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/MixesDB/script.user.js
@@ -73,11 +73,160 @@
         "textarea#wpTextbox1 { resize: vertical !important; min-height: 5em !important; }"
     ].join( "\n" );
 
+    /*
+     * Dark mode
+     *
+     * Follows the macOS appearance (prefers-color-scheme), no switch of its own.
+     * Colors follow macOS dark mode: no pure black or white, depth by lighter
+     * surfaces instead of shadows, text in three strengths, thin translucent
+     * separators, and the brighter dark variants of the system colors.
+     *
+     * "html body" in front lifts the selectors above the site's own rules;
+     * !important is needed where the site uses it.
+     */
+
+    const DARK_CSS = `@media screen and (prefers-color-scheme: dark) {
+    :root {
+        /* native controls, scrollbars and form fields turn dark too */
+        color-scheme: dark;
+
+        --mdb-bg: #1e1e1e;
+        --mdb-surface: #272729;
+        --mdb-raised: #313134;
+        --mdb-hover: #3c3c40;
+        --mdb-line: rgba(255,255,255,.12);
+        --mdb-line-strong: rgba(255,255,255,.2);
+        --mdb-text: rgba(255,255,255,.85);
+        --mdb-text2: rgba(255,255,255,.55);
+        --mdb-text3: rgba(255,255,255,.3);
+        --mdb-link: #419cff;
+        --mdb-visited: #bf95f9;
+        --mdb-red: #ff6961;
+        --mdb-orange: #ff9f0a;
+        --mdb-green: #32d74b;
+        --mdb-tint-yellow: rgba(255,214,10,.13);
+        --mdb-tint-green: rgba(50,215,75,.12);
+        --mdb-tint-red: rgba(255,69,58,.18);
+        --mdb-tint-blue: rgba(10,132,255,.2);
+    }
+
+    /* Page and surfaces */
+    html, html body { background: var(--mdb-bg) !important; color: var(--mdb-text); }
+    html body #content, html body .mw-body, html body .ns-12 #content, html body #footer, html body .mw-footer,
+    html body .mw-portlet > div, html body .pBody, html body #lightbox, html body #searchBody, html body .menu-toggle,
+    html body [class*="ns-"] #content {
+        background-color: var(--mdb-surface) !important; color: var(--mdb-text); border-color: var(--mdb-line) !important;
+    }
+
+    /* Text and headings */
+    html body :is(h1, h2, h3, h4, h5, h6, big, .big, .mw-heading, #firstHeading, .mw-portlet > div, .black, .mw-headline) { color: var(--mdb-text) !important; }
+    html body :is(h1, h2, h3, h4, h5, h6, .mw-heading, #firstHeading, #bodyContent .mw-heading1) { background: transparent !important; border-color: var(--mdb-line) !important; }
+    html body #firstHeading { color: var(--mdb-orange) !important; }
+    html body :is(.grey, .greysmall, .smallgrey, .greylinks, .greylinks a, a.greylinks, a.grey, .greynormal, .editsection, .editsection a,
+        .addedDate, .portlet ul, .tabMenu, .tabMenu li:not(.selected) a, strong.selflink, .searchresult, .withCatlinks a:not(.new),
+        .mixLinkUser a, .darkgrey, .lightGreyBox, fieldset legend, td.ExplorerForm, #mw-content-subtitle, div.username) { color: var(--mdb-text2) !important; }
+    html body :is(.lightgrey, .lightgrey2, .catlinks, .lightgreylinks a, .aaa, .bbb, .ccc, .ddd, .pageCats, .MultiPlayerInfo) { color: var(--mdb-text3) !important; }
+    html body :is(.fa-eye, .aff-play, .fa-search.aff-more, .aff-iconLink.affDetailsEdit, .fa-arrow-circle-right:not(.arrow-green):not(.arrow-blue), .fa-pencil-square-o) { color: var(--mdb-text3) !important; }
+    html body #mMenu .fa:not(.favorited) { color: var(--mdb-text2) !important; }
+
+    /* Links */
+    html body a, html body .plainlinks a, html body .linkColor, html body .toggleLink, html body .toctogglelabel,
+    html body a.external, html body .mw-parser-output a.external, html body #footer a, html body #p-personal li a { color: var(--mdb-link) !important; }
+    html body a:visited, html body .mw-parser-output a.external:visited { color: var(--mdb-visited) !important; }
+    html body a.new, html body a.cat-disamb, html body #catlinks a.mw-redirect, html body .explorerRes a.mw-redirect { color: var(--mdb-red) !important; }
+    html body .blacklinks a, html body a.blacklinks, html body .unlinked a, html body .my-buttons a, html body .my-buttons span.a { color: var(--mdb-text) !important; }
+    html body :is(.darkorange, .orangelinks a, a.orangelinks, .highlighted a, .tabMenu li.selected, .tabMenu li.selected a) { color: var(--mdb-orange) !important; }
+
+    /* Boxes */
+    html body :is(.greybox, .catlinks, .toc, #toc, .toccolours, code, pre, .pre, .mw-code, .navi, .MultiToggleContent, .MultiPlayerInfo,
+        div.noarticletext, div.mw-js-message, .mw-message-box, .cs-comment, .cs-comment-header, .commenttop, .comments, .commentpost, .commenttextfield,
+        .topInfo, .quickGo, .explorerTitlePl, .explorerResult, .mpSectionMixes, #mpMixesDBtable, #mpMixesDBsloganSL, .gallerybox, .gallerybox .thumb,
+        figure, figcaption, fieldset, #preferences, #preftoc li.selected, .prefsection table, .greyboxshadow, .greyboxshadow2, .dl_maintable,
+        .pageheader, .pageheader-box1, .pageheader-box2, .pageheader-box3, .faWrapper, .quotesWithImageWrapper, .template-preview-slimmer,
+        .fafafa, .textarea-template, .mw-notification, .mMenuOverlay, #mMenu, #mOverlayInput, .suggestions-results, .suggestions-special,
+        .mwe-popups-container, .oo-ui-popupWidget-popup) {
+        background-color: var(--mdb-raised) !important; color: var(--mdb-text); border-color: var(--mdb-line) !important;
+    }
+    html body :is(.standardBox, .info, .fffddf, #shutdown-notice, .greyboxhead, #mpMixesDBintro, .editintro, .usermessage, .mw-message-box-warning, .cellboxdiv:hover, table#cellboxtable td:hover, .highlightHoverBG) { background-color: var(--mdb-tint-yellow) !important; color: var(--mdb-text) !important; }
+    html body :is(.infoGreen, .greenInfobox, .noeditmoveicons.repeat, .CategoryText, .mw-message-box-success) { background-color: var(--mdb-tint-green) !important; }
+    html body :is(.errorbox, .fake, div.warning, span.warning, #MultiID, .noeditmoveicons.fake, .mw-message-box-error) { background-color: var(--mdb-tint-red) !important; }
+    html body :is(hr, .divider) { background-color: var(--mdb-line); border-color: var(--mdb-line) !important; color: var(--mdb-line); }
+
+    /* Tables */
+    html body table:is(.wikitable, .mw_metadata, .filedetails) { background: var(--mdb-surface) !important; color: var(--mdb-text) !important; }
+    html body table:is(.wikitable, .mw_metadata, .filedetails, .listing) :is(th, td), html body table#cellboxtable td {
+        background-color: transparent !important; color: var(--mdb-text) !important; border-color: var(--mdb-line-strong) !important;
+    }
+    html body table:is(.wikitable, .mw_metadata, .filedetails) th, html body td.th { background-color: var(--mdb-raised) !important; }
+    html body :is(tr.even, table.wikitable tr) { background-color: transparent !important; }
+    html body :is(.tablehover:hover, tr.highlight td, .page-Special_RecentChanges #mw-content-text table tr:hover) { background-color: var(--mdb-hover) !important; }
+
+    /* Tabs */
+    html body #p-cactions li, html body #p-cactions li a { background-color: var(--mdb-raised) !important; border-color: var(--mdb-line) !important; }
+    html body #p-cactions li.selected { border-color: var(--mdb-orange) !important; }
+    html body #p-cactions li a:hover { background-color: var(--mdb-hover) !important; }
+    html body :is(.tabMenu, .tabMenu li, #myContribsOutput) { background: transparent !important; border-color: var(--mdb-line) !important; }
+    html body .tabMenu li.selected { border-bottom-color: var(--mdb-orange) !important; }
+
+    /* Form fields and buttons */
+    html body :is(input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]):not([type="image"]), textarea, select),
+    html body .oo-ui-inputWidget-input {
+        background-color: var(--mdb-bg) !important; color: var(--mdb-text) !important; border-color: var(--mdb-line-strong) !important;
+    }
+    html body :is(input[type="submit"], input[type="button"], input[type="cancel"], button:not(.gsc-search-button), .mw-ui-button, .oo-ui-buttonElement-framed > .oo-ui-buttonElement-button) {
+        background: var(--mdb-hover) !important; color: var(--mdb-text) !important; border-color: var(--mdb-line) !important;
+    }
+    html body :is(button, .mw-ui-button, .oo-ui-buttonElement-button) :is(a, .oo-ui-labelElement-label) { color: var(--mdb-text) !important; }
+    html body .oo-ui-flaggedElement-progressive.oo-ui-buttonElement-framed > .oo-ui-buttonElement-button { background: #0a64d8 !important; }
+    /* black OOUI and toolbar icons */
+    html body :is(.oo-ui-iconElement-icon, .oo-ui-indicatorElement-indicator, .wikiEditor-ui-toolbar .tool-select .label, .mw-echo-notifications-badge::before) { filter: invert(.85) hue-rotate(180deg); }
+
+    /* Edit page: WikiEditor and CodeMirror */
+    html body :is(.wikiEditor-ui, .wikiEditor-ui-view, .wikiEditor-ui-top, .wikiEditor-ui-toolbar, .wikiEditor-ui-toolbar .section,
+        .wikiEditor-ui-toolbar .group, .wikiEditor-ui-toolbar .booklet > .index, .wikiEditor-ui-toolbar .booklet > .pages, .editOptions, .oo-ui-toolbar-bar) {
+        background: var(--mdb-raised) !important; color: var(--mdb-text); border-color: var(--mdb-line) !important;
+    }
+    html body #userscriptsToolbarRow .oo-ui-buttonElement-button { background: var(--mdb-hover) !important; }
+
+    /* Diffs */
+    html body td.diff-context { background: var(--mdb-raised) !important; border-color: var(--mdb-line) !important; }
+    html body td.diff-addedline { border-color: #0a84ff !important; }
+    html body td.diff-deletedline { border-color: var(--mdb-orange) !important; }
+    html body td.diff-addedline .diffchange { background: var(--mdb-tint-blue); color: var(--mdb-text); }
+    html body td.diff-deletedline .diffchange { background: var(--mdb-tint-yellow); color: var(--mdb-text); }
+
+    /* Players and images: dim what stays bright */
+    html body :is(.mixesdb-player-tabs > button, .mixesdb-native-player-label, .mixesdb-player-label) { background: var(--mdb-raised) !important; color: var(--mdb-text2) !important; border-color: var(--mdb-line) !important; }
+    html body .mixesdb-player-tabs > button[aria-pressed="true"] { background: var(--mdb-hover) !important; color: var(--mdb-text) !important; }
+    html body #content img:not(.thumbimage) { filter: brightness(.9); }
+    html body #p-logo-new { background-color: #d8d8da !important; border-color: var(--mdb-line) !important; }
+
+    /* Search page (Codex components) and Tracklist Editor buttons */
+    html body :is(.mixesdb-advanced-search-builder-card, .mixesdb-advanced-search-builder-card__body, .mixesdb-advanced-search-toggle,
+        .mixesdb-advanced-search button, .cdx-button, .cdx-tabs__list__item, .cdx-menu, .cdx-menu-item, .cdx-chip-input__chips, .cdx-chip,
+        .cdx-text-input__input, .cdx-select-vue__handle, .cdx-card, .mixesdb-search-quick-links) {
+        background-color: var(--mdb-raised) !important; color: var(--mdb-text) !important; border-color: var(--mdb-line) !important;
+    }
+    html body .mw-search-profile-tabs, html body .mw-search-profile-tabs li { background: var(--mdb-raised) !important; border-color: var(--mdb-line) !important; }
+    html body .cdx-menu-item:hover { background-color: var(--mdb-hover) !important; }
+    html body .cdx-label__label__text { color: var(--mdb-text) !important; }
+    html body a.tlEditor-button, html body #tlEditor a.tlEditor-button {
+        background: var(--mdb-raised) !important; color: var(--mdb-link) !important; border-color: var(--mdb-line) !important;
+    }
+    html body a.tlEditor-button:hover, html body a.tlEditor-button.selected, html body a.tlEditor-button.active { background: var(--mdb-hover) !important; }
+
+    /* Embedded players and the logo stay light: only take the glare off */
+    html body #content iframe { filter: brightness(.85); }
+    html body #column-one [id^="p-logo"] { filter: brightness(1.25); }
+
+    ::selection { background-color: #b35c00; color: #fff; }
+}`;
+
     // At document-start <head> may not exist yet; <html> always does. A <style>
     // directly under <html> is applied just the same.
     const style = document.createElement( "style" );
     style.id = "mdb-mixesdb-css";
-    style.textContent = CSS;
+    style.textContent = CSS + "\n" + DARK_CSS;
     ( document.head || document.documentElement ).appendChild( style );
 
     // The standalone Tracklist Editor, the only page we run on that is no wiki page.
@@ -1239,6 +1388,8 @@
 
 /*
  * ## Changelog
+ * 2027.01.01.1  Dark mode: follows the system appearance (prefers-color-scheme),
+ *               colors after macOS dark mode.
  * 2026.12.31.3  "{{Subfader IDs/}}": selected text is put behind the "/"
  *               instead of being replaced.
  * 2026.12.31.2  Second toolbar row: every button has its own background,

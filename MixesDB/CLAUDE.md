@@ -231,3 +231,12 @@
 - The id must not start with `mdb`: `onUrlChange()` in `shared/global.js` removes such elements.
 - Tested 2026-12-31 on a live edit page (row and buttons injected by hand, nothing saved): order,
   insert, cursor, undo. Not tested: the installed scripts.
+
+## Dark mode (2027.01.01.1)
+- `DARK_CSS` in `script.user.js`, inline at `document-start` (no white flash), all inside
+  `@media screen and (prefers-color-scheme: dark)`. Colors only via the `--mdb-*` variables.
+- The site's skin is `mixesdbbook` (MonoBook based); its colors come from `site.styles` and
+  `skins.monobook.styles` (`load.php?...&only=styles`). Look there for a missed element.
+- Tested 2027-01-01 logged out through a local proxy that injected the CSS: mix, category, search,
+  view source, standalone Tracklist Editor. Not tested: logged-in edit form (WikiEditor toolbar),
+  diffs, preferences, notifications, the installed script.

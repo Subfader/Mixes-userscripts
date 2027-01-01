@@ -11,6 +11,13 @@ Tweaks for MixesDB itself.
 
 ## Features
 
+### Dark mode
+
+When macOS (or the browser) is set to the dark appearance, MixesDB turns dark too: pages, search,
+editor and Tracklist Editor, with colors after macOS dark mode. It switches along with the system,
+also with "Auto". There is no switch of its own. Embedded players keep their own, light look and
+are only dimmed a little.
+
 ### Hidden "Mark as patrolled" link
 
 The "[Mark as patrolled]" link that MediaWiki shows to patrollers under new pages and on diffs
