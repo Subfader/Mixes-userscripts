@@ -1,4 +1,4 @@
-# MixesDB dark mode – working notes
+# MixesDB Dark mode – working notes
 
 - Split off the MixesDB script on 2027-01-01 (user request). No `@require`, `@grant none`,
   CSS inline at `document-start`. Version numbers 2027.01.01.1-.31 below are the MixesDB script's.
@@ -15,10 +15,13 @@
 - Any general `textarea` / `pre` rule here also hits the Tracklist Importer's Diff block, whose
   visible text is a `<pre>` behind a see-through textarea (2027.01.01.6: both boxes looked empty).
 
-## Dark mode option "Darker content" (2027.01.01.18)
-- localStorage `mdbDarkSwap`, attribute `data-mdb-dark-swap` on `<html>`, link `#t-mdbDarkSwap`
-  in `#p-tb`. A page link, not a Tampermonkey menu entry: `GM_registerMenuCommand` needs a
-  `@grant`, and the script must stay `@grant none` (page's `mw`). Not tested on the live site.
+## Modes Darker / Lighter / Off (2027.01.01.2)
+- localStorage `mdbDarkMode`, link `#t-mdbDarkMode` in `#p-tb`. Darker = attribute
+  `data-mdb-dark-darker` on `<html>` (the former "Darker content"); Off = dark `<style>` disabled.
+- A page link, not a Tampermonkey menu entry: `GM_registerMenuCommand` needs a `@grant`, and the
+  script must stay `@grant none` (page's `mw`).
+- Player frames cannot read the wiki's localStorage: they ask with `postMessage` and only
+  re-invert the artwork when told dark is on. Not tested on the live site.
 - White flash on page load (2027-01-01): not the script's CSS. Fixed in Tampermonkey with
   "Content-Script-API" = "UserScripts-API Dynamic" (under "Sicherheit" in the German UI; there is
   no "Inject Mode" in the user's version).

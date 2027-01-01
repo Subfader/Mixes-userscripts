@@ -233,4 +233,4 @@
   insert, cursor, undo. Not tested: the installed scripts.
 
 ## Dark mode
-Own script since 2027.01.01.32: `../MixesDB_dark_mode/` (notes there). Don't add dark rules here.
+Own script since 2027.01.01.32: `../MixesDB_Dark_mode/` (notes there). Don't add dark rules here.
