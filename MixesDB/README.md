@@ -15,6 +15,10 @@ Tweaks for MixesDB itself.
 
 The "Powered by MediaWiki" icon at the bottom of every wiki page is hidden.
 
+### Level title icons in Explorer results
+
+The icons on the right of an Explorer result sit level with its title instead of slightly below it.
+
 ### Hidden "Mark as patrolled" link
 
 The "[Mark as patrolled]" link that MediaWiki shows to patrollers under new pages and on diffs

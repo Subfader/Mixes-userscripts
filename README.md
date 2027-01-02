@@ -19,7 +19,7 @@ Each folder holds one userscript and a README describing its features.
 | [hearthis.at Upload Helper](hearthis.at_Upload_Helper/) | [2026.12.06.3](https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/hearthis.at_Upload_Helper/script.user.js) | hearthis.at, mixesdb.com (popup) | Upload defaults, MixesDB status of tracks |
 | [Tracklist Cue Switcher](Tracklist_Cue_Switcher/) | [2026.12.07.1](https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/Tracklist_Cue_Switcher/script.user.js) | mixesdb.com | Switches cue formats |
 | [MixesDB Userscripts Helper](MixesDB_Userscripts_Helper/) | [2026.12.31.1](https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/MixesDB_Userscripts_Helper/script.user.js) | mixesdb.com | Edit form helper, tracklist merge |
-| [MixesDB](MixesDB/) | [2027.01.02.7](https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/MixesDB/script.user.js) | mixesdb.com | Edit, search and page tweaks |
+| [MixesDB](MixesDB/) | [2027.01.02.8](https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/MixesDB/script.user.js) | mixesdb.com | Edit, search and page tweaks |
 | [MixesDB Dark Mode](MixesDB_Dark_Mode/) | [2027.01.02.1](https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/MixesDB_Dark_Mode/script.user.js) | mixesdb.com | Dark mode; dimmed title icons; [stop the white flash](#no-white-flash-in-dark-mode) |
 
 The Update link opens the raw script, which your userscript manager offers to install or update.
