@@ -136,6 +136,12 @@ opens that page, and everything goes on as on an exact match (Edit, Paste player
 Next). The same checks apply (clipboard, Fake/Repeat). Off by default; the setting is remembered.
 Ticking it while such a search's results show opens the single result right away.
 
+### Open in SubMixes
+
+On a mix page that the SubMixes app on your Mac has, the SubMixes app icon (**Open in SubMixes**) in front of the title (next to the Players and Google icons) shows that mix in the app's
+full player. It does not start playing. The app has to be running when the page loads, and it has to be switched on as
+described below.
+
 ### Saved pages update the SubMixes app
 
 For users of the SubMixes app on the Mac: when you save a mix page, the app reads that page's

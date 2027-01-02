@@ -2,7 +2,7 @@
 // @name         MixesDB Dark Mode (by Subfader)
 // @namespace    https://github.com/Subfader/Mixes-userscripts
 // @author       Subfader
-// @version      2027.01.01.3
+// @version      2027.01.01.4
 // @description  Dark mode for MixesDB that follows the macOS appearance, also for the hearthis.at and SoundCloud players on it. Link in the tools box: Darker, Lighter or Off.
 // @homepageURL  https://www.mixesdb.com/w/Help:MixesDB_userscripts
 // @supportURL   https://discord.com/channels/1258107262833262603/1261652394799005858
@@ -154,6 +154,12 @@
     html body :is(.infoGreen, .greenInfobox, .noeditmoveicons.repeat, .CategoryText, .mw-message-box-success) { background-color: var(--mdb-tint-green) !important; }
     html body :is(.errorbox, .fake, div.warning, span.warning, #MultiID, .noeditmoveicons.fake, .mw-message-box-error) { background-color: var(--mdb-tint-red) !important; }
     html body :is(hr, .divider) { background-color: var(--mdb-line); border-color: var(--mdb-line) !important; color: var(--mdb-line); }
+
+    /* Preview lightbox: the site paints the three cells of its top bar light blue.
+       The ids are needed, .faWrapper alone (in the Boxes list) loses to the site's rule order */
+    html body #lightboxNavWrapper :is(.faWrapper, #lightboxNavPrev, #lightboxNavNext), html body :is(#lightboxNavPrev, #lightboxNavNext) {
+        background: var(--mdb-raised) !important; color: var(--mdb-text); border-color: var(--mdb-line) !important;
+    }
 
     /* Explorer form: the site's light dotted separators look like noise on dark */
     html body :is(.dottedTop, table.ExplorerForm :is(th, td)) { border-top-style: solid !important; border-top-color: var(--mdb-line) !important; }
@@ -381,6 +387,7 @@
 
 /*
  * ## Changelog
+ * 2027.01.01.4  Dark top bar in the preview lightbox.
  * 2027.01.01.3  Renamed to "MixesDB Dark Mode".
  * 2027.01.01.2  Renamed to "MixesDB Dark mode". Tools box link cycles Darker
  *               (default), Lighter, Off.

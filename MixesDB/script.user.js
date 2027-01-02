@@ -2,8 +2,8 @@
 // @name         MixesDB (by Subfader)
 // @namespace    https://github.com/Subfader/Mixes-userscripts
 // @author       Subfader
-// @version      2027.01.01.32
-// @description  MixesDB tweaks. Monospace text (tracklists, text boxes) in 11px. Hides the "Mark as patrolled" link. Search results page: hides the quick links box lets the results use the full width and highlights the searched words, also on a page opened from the results. A search from the hearthis.at Upload Helper that lands on a mix page opens the editor and clicks "Paste player URL" (not on Fake/Repeat pages); with the popup option "Edit directly if only 1 search result" also when the search finds exactly one mix page. After the save it waits 1 s and clicks the Upload Helper popup's "Next" (popup option "Auto go to next", on by default). Tracklist Editor (edit pages and standalone): button "[mm] > [h:m:s]", repairs the quotes the editor breaks in rows like ? ("Lyrics"). Edit pages: the text box starts 250px higher and can be resized at its bottom right corner; second toolbar row with the buttons "[mm] > [h:m:s]" and "{{Subfader IDs/}}". Tells the SubMixes app on the same Mac when a mix page was saved.
+// @version      2027.01.02.3
+// @description  MixesDB tweaks. Monospace text (tracklists, text boxes) in 11px. Hides the "Mark as patrolled" link. Search results page: hides the quick links box lets the results use the full width and highlights the searched words, also on a page opened from the results. A search from the hearthis.at Upload Helper that lands on a mix page opens the editor and clicks "Paste player URL" (not on Fake/Repeat pages); with the popup option "Edit directly if only 1 search result" also when the search finds exactly one mix page. After the save it waits 1 s and clicks the Upload Helper popup's "Next" (popup option "Auto go to next", on by default). Tracklist Editor (edit pages and standalone): button "[mm] > [h:m:s]", repairs the quotes the editor breaks in rows like ? ("Lyrics"). Edit pages: the text box starts 250px higher and can be resized at its bottom right corner; second toolbar row with the buttons "[mm] > [h:m:s]" and "{{Subfader IDs/}}". Tells the SubMixes app on the same Mac when a mix page was saved and adds an "Open in SubMixes" icon to mix pages the app has.
 // @homepageURL  https://www.mixesdb.com/w/Help:MixesDB_userscripts
 // @supportURL   https://discord.com/channels/1258107262833262603/1261652394799005858
 // @updateURL    https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/MixesDB/script.user.js
@@ -914,7 +914,43 @@
         }
     };
 
+    // "Open in SubMixes" icon in #pageIcons (in front of the title) of a mix page
+    // the app has (user request 2027-01-02). The app says whether it knows the page ("mixesdb-known"); the
+    // link itself is the app's own scheme, so a click opens its full player.
+    // No answer (app not running) = no link.
+    const SUBMIXES_KNOWN_URL = "http://127.0.0.1:47826/mixesdb-known?page=";
+
+    const addSubMixesLink = async () => {
+        if ( !isMixPage() ) return;
+        const pageId = mw.config.get( "wgArticleId" );
+        try {
+            const answer = await ( await fetch( SUBMIXES_KNOWN_URL + pageId, { method: "POST" } ) ).json();
+            if ( !answer.known ) return logSubMixes( "page " + pageId + " is not in the app – no link" );
+        } catch ( e ) {
+            return logSubMixes( "app not reached – no link:", e.message );
+        }
+        // The site's own icon row in front of the title (Players, Google, TrackId.net).
+        const icons = document.getElementById( "pageIcons" );
+        if ( !icons ) return logSubMixes( "no #pageIcons found – no link" );
+        const link = document.createElement( "a" );
+        link.className = "pageIcon right4 mdb-submixes-open";
+        link.href = "submixes://mix?page=" + pageId;
+        link.target = "_top";
+        link.title = "Open in SubMixes";
+        link.setAttribute( "aria-label", link.title );
+        // The app icon (submixes.png = AppIcon.png at 32px, for sharp display at 16px).
+        const img = document.createElement( "img" );
+        img.src = "https://raw.githubusercontent.com/Subfader/Mixes-userscripts/refs/heads/main/MixesDB/submixes.png";
+        img.width = img.height = 16;
+        img.alt = "SubMixes";
+        img.style.cssText = "vertical-align: -2px; border-radius: 4px;";
+        link.appendChild( img );
+        icons.appendChild( link );
+        logSubMixes( "link added for page " + pageId );
+    };
+
     if ( !IS_STANDALONE_EDITOR && subMixesWanted() ) {
+        whenReady( addSubMixesLink );
         const savedForSubMixes = takeFlag( SUBMIXES_SAVED_KEY );
         if ( savedForSubMixes ) whenReady( () => tellSubMixes( savedForSubMixes ) );
         watchSaveForSubMixes();
@@ -1448,6 +1484,10 @@
 
 /*
  * ## Changelog
+ * 2027.01.02.3  The icon is loaded from MixesDB/submixes.png in the repo.
+ * 2027.01.02.2  That link is now the SubMixes app icon in #pageIcons, in front of the title.
+ * 2027.01.02.1  Mix pages the SubMixes app has: link "Open in SubMixes" behind
+ *               the title, opens the mix in the app's full player.
  * 2027.01.01.32  Dark mode moved to its own script, "MixesDB dark mode (by Subfader)".
  * 2027.01.01.31  Dark mode: flat, thin borders on text fields, blue while typing.
  * 2027.01.01.30  Dark mode: the texts next to the checkboxes are readable again.

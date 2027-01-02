@@ -234,3 +234,8 @@
 
 ## Dark mode
 Own script since 2027.01.01.32: `../MixesDB_Dark_Mode/` (notes there). Don't add dark rules here.
+
+## "Open in SubMixes" (2027.01.02.1)
+- Since .2 an icon (`a.pageIcon`, app icon as 32px PNG, `submixes.png` loaded by raw URL; copy it again if the app icon changes) appended to the site's `#pageIcons` inside `h1`.
+- Contract with SubMixes: `POST 127.0.0.1:47826/mixesdb-known?page=<id>` -> `{"known":bool}`, link
+  `submixes://mix?page=<id>`. Same opt-in flag as the save callback (`mdbSubMixes=1`). Not tried in a browser.
