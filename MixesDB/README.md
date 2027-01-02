@@ -15,10 +15,6 @@ Tweaks for MixesDB itself.
 
 The "Powered by MediaWiki" icon at the bottom of every wiki page is hidden.
 
-### Dimmed title icons
-
-The icons next to the title of a mix page are dimmed and light up when you hover them.
-
 ### Hidden "Mark as patrolled" link
 
 The "[Mark as patrolled]" link that MediaWiki shows to patrollers under new pages and on diffs

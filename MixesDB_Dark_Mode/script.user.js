@@ -2,7 +2,7 @@
 // @name         MixesDB Dark Mode (by Subfader)
 // @namespace    https://github.com/Subfader/Mixes-userscripts
 // @author       Subfader
-// @version      2027.01.01.4
+// @version      2027.01.02.1
 // @description  Dark mode for MixesDB that follows the macOS appearance, also for the hearthis.at and SoundCloud players on it. Link in the tools box: Darker, Lighter or Off.
 // @homepageURL  https://www.mixesdb.com/w/Help:MixesDB_userscripts
 // @supportURL   https://discord.com/channels/1258107262833262603/1261652394799005858
@@ -286,6 +286,12 @@
     html body :is(.playerLinkAfter, .favLinkAfter) { opacity: 1 !important; }
     html body :is(.pageIcon, .playerLinkAfter, .favLinkAfter, .external, .hotness) > :is(.fa-play-circle, .fa-google, .fa-heart, .fa-star) { opacity: .75 !important; }
 
+    /* Mix pages: the icons in front of the title are dimmed until hovered. The last rule
+       cancels the .75 above there, or Players and Google would be fainter than the rest */
+    html body #pageIcons > * { opacity: .5; }
+    html body #pageIcons > *:is(:hover, :focus-visible) { opacity: 1; }
+    html body #pageIcons .pageIcon > * { opacity: 1 !important; }
+
     /* Players have no dark look of their own: invert hearthis.at and SoundCloud, hue turned
        back so the accent colors stay. Other embeds hold videos or covers and are only dimmed */
     html body #content iframe { filter: brightness(.85); }
@@ -387,6 +393,7 @@
 
 /*
  * ## Changelog
+ * 2027.01.02.1  The icons in front of the page title are dimmed until hovered.
  * 2027.01.01.4  Dark top bar in the preview lightbox.
  * 2027.01.01.3  Renamed to "MixesDB Dark Mode".
  * 2027.01.01.2  Renamed to "MixesDB Dark mode". Tools box link cycles Darker

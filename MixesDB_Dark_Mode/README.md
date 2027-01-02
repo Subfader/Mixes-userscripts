@@ -20,6 +20,7 @@ While the system is dark, a link in the sidebar's tools box shows the mode and s
 - **Dark mode: Lighter** – the content is lighter than what surrounds it
 - **Dark mode: Off** – MixesDB stays light
 
+The icons next to the title of a mix page are dimmed and light up when you hover them.
 The text in the edit box is yellow. hearthis.at and SoundCloud players are turned dark (their artwork keeps its colors)
 too; other embedded players are only dimmed a little.
 

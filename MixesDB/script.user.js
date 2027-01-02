@@ -2,7 +2,7 @@
 // @name         MixesDB (by Subfader)
 // @namespace    https://github.com/Subfader/Mixes-userscripts
 // @author       Subfader
-// @version      2027.01.02.5
+// @version      2027.01.02.7
 // @description  MixesDB tweaks. Monospace text (tracklists, text boxes) in 11px. Hides the "Mark as patrolled" link. Search results page: hides the quick links box lets the results use the full width and highlights the searched words, also on a page opened from the results. A search from the hearthis.at Upload Helper that lands on a mix page opens the editor and clicks "Paste player URL" (not on Fake/Repeat pages); with the popup option "Edit directly if only 1 search result" also when the search finds exactly one mix page. After the save it waits 1 s and clicks the Upload Helper popup's "Next" (popup option "Auto go to next", on by default). Tracklist Editor (edit pages and standalone): button "[mm] > [h:m:s]", repairs the quotes the editor breaks in rows like ? ("Lyrics"). Edit pages: the text box starts 250px higher and can be resized at its bottom right corner; second toolbar row with the buttons "[mm] > [h:m:s]" and "{{Subfader IDs/}}". Tells the SubMixes app on the same Mac when a mix page was saved and adds an "Open in SubMixes" icon to mix pages and Explorer results the app has.
 // @homepageURL  https://www.mixesdb.com/w/Help:MixesDB_userscripts
 // @supportURL   https://discord.com/channels/1258107262833262603/1261652394799005858
@@ -57,14 +57,6 @@
 
         // Every page: the "Powered by MediaWiki" icon in the footer, not wanted.
         "#f-poweredbyico { display: none !important; }",
-
-        // Mix pages: the icons in front of the title are dimmed until hovered.
-        // The second rule cancels the extra dimming "MixesDB dark mode" puts on
-        // the glyphs inside, which would otherwise make Players and Google
-        // fainter than the rest (the id selector outranks its !important rule).
-        "#pageIcons > * { opacity: .5; }",
-        "#pageIcons > *:hover, #pageIcons > *:focus-visible { opacity: 1; }",
-        "#pageIcons .pageIcon > * { opacity: 1 !important; }",
 
         // Search results page: the box of quick links next to the results is
         // not needed – hiding it frees the space for the results.
@@ -985,6 +977,9 @@
             if ( !actions ) continue;
             const link = subMixesLink( title.dataset.pageid );
             link.style.cssText = "margin-left: 5px; margin-right: 2px;";
+            // Next to the edit and go glyphs the icon of the #pageIcons row
+            // hangs 1px low – lift it here only.
+            link.firstChild.style.verticalAlign = "-1px";
             actions.after( link );
             added++;
         }
@@ -1527,6 +1522,8 @@
 
 /*
  * ## Changelog
+ * 2027.01.02.7  Dimming of the title icons moved to MixesDB Dark Mode.
+ * 2027.01.02.6  Explorer results: the SubMixes icon no longer hangs low.
  * 2027.01.02.5  The SubMixes icon also in Explorer results, behind .actionLinks.
  * 2027.01.02.4  The icons in front of the page title are dimmed until hovered.
  * 2027.01.02.3  The icon is loaded from MixesDB/submixes.png in the repo.
