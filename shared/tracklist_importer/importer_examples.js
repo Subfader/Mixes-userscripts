@@ -1397,6 +1397,15 @@ var tlImporterExamples_merge = [
         unused: { cues: [ 6 ], texts: [ 4 ], labels: [] }
     },
     {
+        // reported (SubMixes, Good Batteries): the name stayed green, the page's "?" never took it
+        name: "marked additions: a \"?\" with a comment takes the italic name",
+        original: "[00] A - One\n[05] ? <!-- NOT The Temptations -->",
+        candidate: "[00] A - One\n[05] ''B - Two (ID Rework)''",
+        adds: "pu",
+        expect: "[00] A - One\n[05] ''B - Two (ID Rework) <!-- NOT The Temptations -->''",
+        changed: true
+    },
+    {
         // only the label was typed, and an editor's comment the app doesn't show stays
         name: "marked additions: a corrected label, a comment on the page",
         original: "[00] A - One [Lable]\n[05] B - Two <!-- not sure -->",

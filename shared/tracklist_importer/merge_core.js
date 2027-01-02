@@ -310,7 +310,8 @@ function tlImporter_unknownPart( part ) {
 // tlImporter_unknownParts
 // A track text split into its two halves plus what is unknown about them.
 function tlImporter_unknownParts( text ) {
-    text = String( text || "" ).trim();
+    // An editor's note is not part of the name: "? <!-- NOT Planning -->" is still a "?" row.
+    text = String( text || "" ).replace( /<!--.*?-->/g, " " ).replace( /\s+/g, " " ).trim();
 
     var parts = text.split(" - ");
 
@@ -329,6 +330,16 @@ function tlImporter_unknownParts( text ) {
         artistUnknown: tlImporter_unknownPart( artist ),
         titleUnknown: tlImporter_unknownPart( title )
     };
+}
+
+// tlImporter_withNotes
+// `newText` for a row that read `oldText`: the HTML comments of the old text stay behind it.
+function tlImporter_withNotes( oldText, newText ) {
+    var notes = String( oldText || "" ).match( /<!--.*?-->/g ) || [];
+
+    notes = notes.filter(function( note ){ return String( newText ).indexOf( note ) === -1; });
+
+    return [ newText ].concat( notes ).join( " " );
 }
 
 // tlImporter_isUnknownText
@@ -1608,7 +1619,7 @@ function tlImporter_mergeArrays( original_arr, candidate_arr, state ) {
             // page's – there is no half to lose, only the order of the two to correct.
             if (cand._ti_swapped ? origItem.trackText !== candidateName
                                  : tlImporter_takesCandidateText( origItem.trackText, candidateName )) {
-                origItem.trackText = candidateName;
+                origItem.trackText = tlImporter_withNotes( origItem.trackText, candidateName );
                 // the row is the candidate's text now, so it carries the candidate's wiki
                 // marks (normally none) - keeping the page's italics around a name the page
                 // never had would mark a row that is no longer unidentified
@@ -1756,7 +1767,7 @@ function tlImporter_mergeArrays( original_arr, candidate_arr, state ) {
                     // missing or unknown one (same rule as for matched tracks above).
                     if (cand.cue && (!slot.cue || String(slot.cue).indexOf('?') > -1)) { slot.cue = cand.cue; cand._ti_usedCue = true; state.changes++; }
                     if (cand.dur && !slot.dur) slot.dur = cand.dur;
-                    if (!tlImporter_isUnknownText( cand.trackText )) { slot.trackText = cand.trackText; slot.quotes = cand.quotes || ""; cand._ti_usedText = true; state.changes++; }
+                    if (!tlImporter_isUnknownText( cand.trackText )) { slot.trackText = tlImporter_withNotes( slot.trackText, cand.trackText ); slot.quotes = cand.quotes || ""; cand._ti_usedText = true; state.changes++; }
                     if (cand.label && !slot.label) { slot.label = cand.label; cand._ti_usedLabel = true; state.changes++; }
                     slot._mergeConsumedUnknown = true;
                     unmatchedItem.filledUnknownSlot = true;
@@ -2398,7 +2409,7 @@ function tlImporter_mergeAdditions( originalText, candidateText, marks ) {
 
         if( mark === "u" || mark === "v" ) {
             if( row && tlImporter_isUnknownText( row.trackText ) ) {
-                row.trackText = cand.trackText;
+                row.trackText = tlImporter_withNotes( row.trackText, cand.trackText );
                 row._ti_written = true;
                 // The marks follow the text, as in the plain merge: a name that comes in italics
                 // ("''Artist - Title (ID Rework)''") keeps them, and a "''?''" that has a name
@@ -3310,5 +3321,5 @@ function tlImporter_updateTlCategory( pageText, status ) {
 // the only way to tell from the page. Raise it with every change to this file.
 // Since build 35 a sender can say which build it needs (&mdbTlImporterNeeds=34, the SubMixes app), and the review
 // block says so when this copy is older - see tlImporter_outdatedNote in funcs.js.
-var tlImporter_build = 35;
-tlImporter_log( "merge_core.js loaded (build " + tlImporter_build + ": says when it is too old for the sender)" );
+var tlImporter_build = 36;
+tlImporter_log( "merge_core.js loaded (build " + tlImporter_build + ": a ? row with an HTML comment takes a name)" );
