@@ -15,6 +15,10 @@ Tweaks for MixesDB itself.
 
 The "Powered by MediaWiki" icon at the bottom of every wiki page is hidden.
 
+### Dimmed title icons
+
+The icons next to the title of a mix page are dimmed and light up when you hover them.
+
 ### Hidden "Mark as patrolled" link
 
 The "[Mark as patrolled]" link that MediaWiki shows to patrollers under new pages and on diffs
@@ -141,6 +145,8 @@ Ticking it while such a search's results show opens the single result right away
 On a mix page that the SubMixes app on your Mac has, the SubMixes app icon (**Open in SubMixes**) in front of the title (next to the Players and Google icons) shows that mix in the app's
 full player. It does not start playing. The app has to be running when the page loads, and it has to be switched on as
 described below.
+
+In Explorer results the same icon stands behind the edit and go links of every mix the app has.
 
 ### Saved pages update the SubMixes app
 
